@@ -32,7 +32,6 @@
     <string name="brightness_label">亮度 %1$d%%</string>
     <string name="display_note">仅窗口亮度。跟随锁屏设置时按系统超时熄屏。</string>
     <string name="keyboard_look_title">键盘外观</string>
-    <string name="appearance_title">外观</string>
     <string name="status_bt">蓝牙：%1$s</string>
     <string name="status_hid">HID：%1$s</string>
     <string name="status_conn">连接：%1$s</string>
@@ -43,9 +42,13 @@
     <string name="scroll_med">中</string>
     <string name="scroll_high">高</string>
     <string name="fn_pad_title">触控 / Fn</string>
-    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏触控。竖直双指=滚动，间距明显变化才捏合缩放。</string>
+    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏触控。双指滚动。四指上滑 Mission Control，下滑应用程序窗口。五指捏合启动台，张开显示桌面。</string>
     <string name="fkey_map_title">F 键（Mac）</string>
-    <string name="fkey_map_note">默认多媒体；F6 发送 Mac 锁屏快捷键 Control+Command+Q。Fn 粘滞时为 F1–F12。</string>
+    <string name="fkey_map_note">F5 连按两次 Control（听写快捷键需设为连按两次 Control）。F6 发送 Control+Command+Q 锁屏。Fn 粘滞时为 F1–F12。</string>
     <string name="pair_hint">蓝牙名 inkHID；启动自动重连。Mac 请取消后重连，勿点忽略。</string>
     <string name="section_bt">蓝牙</string>
+    <string name="hint_start">让 Mac 发现并连接 inkHID。</string>
+    <string name="hint_refresh">重新读取蓝牙和连接状态。</string>
+    <string name="hint_stop">断开主机并停止广播。</string>
+    <string name="hint_back">回到键盘主界面。</string>
 </resources>

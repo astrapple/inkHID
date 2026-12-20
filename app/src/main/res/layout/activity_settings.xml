@@ -8,7 +8,7 @@
     android:orientation="horizontal"
     android:padding="4dp">
 
-    <!-- Left column: previous controls, backlight moved to the bottom -->
+    <!-- Left column stays as before -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -89,7 +89,7 @@
         <TextView style="@style/HidNote" android:text="@string/display_note" />
     </LinearLayout>
 
-    <!-- Right column: keyboard appearance, then Bluetooth status + logo -->
+    <!-- Right column: 键盘外观, Bluetooth where notes/logo were, then notes/logo, then one-column actions -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -101,20 +101,44 @@
             style="@style/HidSection"
             android:layout_marginTop="0dp"
             android:text="@string/keyboard_look_title" />
-
-        <TextView style="@style/HidSection" android:text="@string/appearance_title" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
             <Button android:id="@+id/themeLight" style="@style/HidKeyChipSm" android:text="@string/theme_light" />
             <Button android:id="@+id/themeDark" style="@style/HidKeyChipSm" android:text="@string/theme_dark" />
         </LinearLayout>
 
-        <TextView style="@style/HidSection" android:text="@string/fn_pad_title" />
-        <TextView style="@style/HidNote" android:text="@string/fn_pad_note" />
-
-        <TextView style="@style/HidSection" android:text="@string/fkey_map_title" />
-        <TextView style="@style/HidNote" android:maxLines="3" android:text="@string/fkey_map_note" />
-
         <TextView style="@style/HidSection" android:text="@string/section_bt" />
+        <TextView
+            android:id="@+id/statusBt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/black"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/statusHid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/black"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/statusConn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/black"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/detailText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/black"
+            android:textSize="9sp"
+            android:maxLines="2" />
+        <TextView style="@style/HidNote" android:text="@string/pair_hint" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -125,48 +149,21 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="1.15"
                 android:gravity="center_vertical"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/statusBt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@android:color/black"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:maxLines="1" />
-                <TextView
-                    android:id="@+id/statusHid"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@android:color/black"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:maxLines="1" />
-                <TextView
-                    android:id="@+id/statusConn"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@android:color/black"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:maxLines="1" />
-                <TextView
-                    android:id="@+id/detailText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@android:color/black"
-                    android:textSize="9sp"
-                    android:maxLines="2" />
+                <TextView style="@style/HidSection" android:layout_marginTop="0dp" android:text="@string/fn_pad_title" />
+                <TextView style="@style/HidNote" android:maxLines="4" android:text="@string/fn_pad_note" />
+                <TextView style="@style/HidSection" android:text="@string/fkey_map_title" />
+                <TextView style="@style/HidNote" android:maxLines="4" android:text="@string/fkey_map_note" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/settingsLogo"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
+                android:layout_weight="0.85"
                 android:adjustViewBounds="true"
                 android:contentDescription="@string/app_name"
                 android:padding="4dp"
@@ -174,22 +171,63 @@
                 android:src="@drawable/inkhid_logo" />
         </LinearLayout>
 
-        <TextView style="@style/HidNote" android:text="@string/pair_hint" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:orientation="horizontal">
-            <Button android:id="@+id/btnStart" style="@style/HidActionSm" android:text="@string/btn_start" />
-            <Button android:id="@+id/btnStop" style="@style/HidActionSm" android:text="@string/btn_stop" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <Button android:id="@+id/btnRefresh" style="@style/HidActionSm" android:text="@string/btn_refresh" />
-            <Button android:id="@+id/btnBack" style="@style/HidActionSm" android:text="@string/btn_back" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnStart"
+                    style="@style/HidActionCol"
+                    android:text="@string/btn_start" />
+                <TextView
+                    style="@style/HidActionHint"
+                    android:text="@string/hint_start" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnRefresh"
+                    style="@style/HidActionCol"
+                    android:text="@string/btn_refresh" />
+                <TextView
+                    style="@style/HidActionHint"
+                    android:text="@string/hint_refresh" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnStop"
+                    style="@style/HidActionCol"
+                    android:text="@string/btn_stop" />
+                <TextView
+                    style="@style/HidActionHint"
+                    android:text="@string/hint_stop" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnBack"
+                    style="@style/HidActionCol"
+                    android:text="@string/btn_back" />
+                <TextView
+                    style="@style/HidActionHint"
+                    android:text="@string/hint_back" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

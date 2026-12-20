@@ -4,9 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
+import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+
+import java.util.Collections;
 
 /** Shared preferences + display / immersive helpers. */
 final class AppPrefs {
@@ -177,6 +181,31 @@ final class AppPrefs {
                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        applyGestureExclusion(activity);
+    }
+
+    /**
+     * Ask the system not to steal edge swipes. Sticky immersive mode lifts
+     * the usual 200dp cap while bars stay hidden. Hisense may still run its
+     * own edge gestures, and the bottom home gesture cannot be excluded.
+     */
+    static void applyGestureExclusion(final Activity activity) {
+        if (Build.VERSION.SDK_INT < 29) {
+            return;
+        }
+        final View decor = activity.getWindow().getDecorView();
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                int w = decor.getWidth();
+                int h = decor.getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
+                decor.setSystemGestureExclusionRects(
+                        Collections.singletonList(new Rect(0, 0, w, h)));
+            }
+        });
     }
 
     private static int clamp(int v, int lo, int hi) {

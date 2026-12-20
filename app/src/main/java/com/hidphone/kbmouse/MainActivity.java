@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
 
     private static final long TAP_MS = 280;
     private static final long FN_LONG_MS = 300;
+    private static final long CAPS_LONG_MS = 450;
     private static final float TAP_SLOP_PX = 24f;
 
     private ToggleButton leftShift;
@@ -63,7 +64,9 @@ public class MainActivity extends Activity {
     private boolean lastDarkTheme;
     /** Local caps-lock lamp; host LED reports are optional and may be absent. */
     private boolean capsLockOn;
+    private boolean capsLongFired;
     private View capsLamp;
+    private View capsCell;
 
     private HidController hid;
     private byte mouseButtons;
@@ -79,6 +82,14 @@ public class MainActivity extends Activity {
                 KeyFeedback.tick(MainActivity.this);
                 updateFnPadOverlay();
             }
+        }
+    };
+
+    private final Runnable capsLongPress = new Runnable() {
+        @Override
+        public void run() {
+            capsLongFired = true;
+            toggleCapsLock();
         }
     };
 
@@ -262,7 +273,7 @@ public class MainActivity extends Activity {
         addFKey(fRow, "☀+", 0, "F2", HidKeycodes.KEY_F2, HidDescriptors.CONSUMER_BRIGHTNESS_UP);
         addFKey(fRow, "▦", 0, "F3", HidKeycodes.KEY_F3, HidDescriptors.CONSUMER_MISSION_CONTROL);
         addFKey(fRow, null, R.drawable.ic_fkey_search, "F4", HidKeycodes.KEY_F4, HidDescriptors.CONSUMER_SPOTLIGHT);
-        addFKey(fRow, null, R.drawable.ic_fkey_mic, "F5", HidKeycodes.KEY_F5, HidDescriptors.CONSUMER_DICTATION);
+        addFKey(fRow, null, R.drawable.ic_fkey_mic, "F5", HidKeycodes.KEY_F5, 0);
         addFKey(fRow, null, R.drawable.ic_fkey_lock, "F6", HidKeycodes.KEY_F6, 0);
         addFKey(fRow, "⏮", 0, "F7", HidKeycodes.KEY_F7, HidDescriptors.CONSUMER_SCAN_PREV);
         addFKey(fRow, "⏯", 0, "F8", HidKeycodes.KEY_F8, HidDescriptors.CONSUMER_PLAY_PAUSE);
@@ -414,6 +425,8 @@ public class MainActivity extends Activity {
                 }
                 if (fnSticky) {
                     hid.sendKeyStroke(currentModifiers(), fKeycode);
+                } else if (fKeycode == HidKeycodes.KEY_F5) {
+                    sendMacDictationShortcut();
                 } else if (fKeycode == HidKeycodes.KEY_F6) {
                     sendMacLockShortcut();
                 } else if (consumerUsage != 0) {
@@ -617,16 +630,57 @@ public class MainActivity extends Activity {
 
         cell.addView(icon);
         cell.addView(capsLamp);
+        cell.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        cell.setPadding(dp(10), 0, 0, 0);
         applyKeyBorder(cell);
-        wirePressHighlight(cell);
+        capsCell = cell;
         refreshCapsLamp(false);
-        cell.setOnClickListener(new View.OnClickListener() {
+        cell.setOnTouchListener(new View.OnTouchListener() {
             @Override
-            public void onClick(View v) {
-                tapKey(HidKeycodes.KEY_CAPSLOCK);
+            public boolean onTouch(View v, MotionEvent event) {
+                int a = event.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    capsLongFired = false;
+                    setOrdinaryKeyPressed(v, true);
+                    handler.removeCallbacks(capsLongPress);
+                    handler.postDelayed(capsLongPress, CAPS_LONG_MS);
+                    return true;
+                }
+                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    handler.removeCallbacks(capsLongPress);
+                    setOrdinaryKeyPressed(v, false);
+                    if (!capsLongFired && a == MotionEvent.ACTION_UP) {
+                        sendInputSourceShortcut();
+                    }
+                    return true;
+                }
+                return true;
             }
         });
         row.addView(cell);
+    }
+
+    /** Short Caps tap: Mac input-source switch, Control + Space. */
+    private void sendInputSourceShortcut() {
+        KeyFeedback.tick(this);
+        if (hid == null || !hid.isConnected()) {
+            Toast.makeText(this, "尚未连接", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        byte mods = (byte) (currentModifiers() | HidKeycodes.MOD_LEFT_CTRL);
+        hid.sendTimedChord(mods, HidKeycodes.KEY_SPACE, currentModifiers());
+    }
+
+    /** Long Caps press: toggle Caps Lock and the lamp. */
+    private void toggleCapsLock() {
+        KeyFeedback.tick(this);
+        if (hid == null || !hid.isConnected()) {
+            Toast.makeText(this, "尚未连接", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        hid.sendKeyStroke(currentModifiers(), HidKeycodes.KEY_CAPSLOCK);
+        capsLockOn = !capsLockOn;
+        refreshCapsLamp(false);
     }
 
     private void refreshCapsLamp(boolean pressed) {
@@ -643,7 +697,10 @@ public class MainActivity extends Activity {
         capsLamp.setBackground(lamp);
     }
 
-    /** Mac lock screen: Control + Command + Q. */
+    /**
+     * Mac lock: timed Control + Command + Q. Previous tries were Consumer
+     * AL Terminal Lock (0x019E) and an immediate Control+Command+Q report.
+     */
     private void sendMacLockShortcut() {
         if (hid == null || !hid.isConnected()) {
             return;
@@ -651,9 +708,57 @@ public class MainActivity extends Activity {
         byte mods = (byte) (currentModifiers()
                 | HidKeycodes.MOD_LEFT_CTRL
                 | HidKeycodes.MOD_LEFT_GUI);
-        byte[] keys = new byte[]{HidKeycodes.KEY_Q, 0, 0, 0, 0, 0};
-        hid.sendKeyboard(mods, keys);
-        hid.sendKeyboard(currentModifiers(), new byte[6]);
+        hid.sendTimedChord(mods, HidKeycodes.KEY_Q, currentModifiers());
+    }
+
+    /**
+     * Mac dictation trigger that a generic HID keyboard can send: tap
+     * Left Control twice. Consumer Voice Command 0x00CF was ignored.
+     * Set 系统设置 → 键盘 → 听写 → 快捷键 to「连按两次 Control 键」.
+     */
+    private void sendMacDictationShortcut() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        byte restore = currentModifiers();
+        byte ctrl = (byte) (restore | HidKeycodes.MOD_LEFT_CTRL);
+        hid.sendDoubleModifierTap(ctrl, restore);
+    }
+
+    private void sendMacMissionControl() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        byte mods = (byte) (currentModifiers() | HidKeycodes.MOD_LEFT_CTRL);
+        hid.sendTimedChord(mods, HidKeycodes.KEY_UP, currentModifiers());
+    }
+
+    private void sendMacAppExpose() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        byte mods = (byte) (currentModifiers() | HidKeycodes.MOD_LEFT_CTRL);
+        hid.sendTimedChord(mods, HidKeycodes.KEY_DOWN, currentModifiers());
+    }
+
+    /** Show Desktop: Command + F3. */
+    private void sendMacShowDesktop() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        byte mods = (byte) (currentModifiers() | HidKeycodes.MOD_LEFT_GUI);
+        hid.sendTimedChord(mods, HidKeycodes.KEY_F3, currentModifiers());
+    }
+
+    /**
+     * Launchpad / Apps: raw F4. Recent macOS defaults to Fn-Shift-A, which a
+     * generic HID keyboard cannot emit. Assign 启动台/App to F4 if needed.
+     */
+    private void sendMacLaunchpad() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        hid.sendTimedChord(currentModifiers(), HidKeycodes.KEY_F4, currentModifiers());
     }
 
     private ToggleButton addModToggle(LinearLayout row, String label, float weight) {
@@ -666,13 +771,14 @@ public class MainActivity extends Activity {
                 0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
         lp.setMargins(dp(1), dp(1), dp(1), dp(1));
         tb.setLayoutParams(lp);
+        int align = modifierAlign(label, row);
         if (iconRes != 0) {
             tb.setText("");
             tb.setTextOn("");
             tb.setTextOff("");
             Drawable icon = getResources().getDrawable(iconRes).mutate();
             tb.setForeground(icon);
-            tb.setForegroundGravity(Gravity.CENTER);
+            tb.setForegroundGravity(align);
             tb.setTag(iconRes);
         } else {
             tb.setText(label);
@@ -680,8 +786,8 @@ public class MainActivity extends Activity {
             tb.setTextOff(label);
         }
         tb.setAllCaps(false);
-        tb.setGravity(Gravity.CENTER);
-        tb.setPadding(0, 0, 0, 0);
+        tb.setGravity(align);
+        tb.setPadding(dp(8), 0, dp(8), 0);
         tb.setMinWidth(0);
         tb.setMinimumWidth(0);
         tb.setMinHeight(0);
@@ -707,6 +813,8 @@ public class MainActivity extends Activity {
      */
     private Button addFnHoldKey(LinearLayout row, String label, float weight) {
         final Button b = makeKeyButton(label, weight);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(8), 0, dp(8), 0);
         b.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -836,10 +944,6 @@ public class MainActivity extends Activity {
             return;
         }
         hid.sendKeyStroke(currentModifiers(), keycode);
-        if (keycode == HidKeycodes.KEY_CAPSLOCK) {
-            capsLockOn = !capsLockOn;
-            refreshCapsLamp(false);
-        }
         if (keycode != HidKeycodes.KEY_CAPSLOCK
                 && ((leftShift != null && leftShift.isChecked())
                 || (rightShift != null && rightShift.isChecked()))) {
@@ -924,6 +1028,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Left-side modifiers sit left; right-side modifiers sit right. */
+    private int modifierAlign(String label, LinearLayout row) {
+        if ("shift".equals(label)) {
+            return row.getChildCount() == 0
+                    ? (Gravity.START | Gravity.CENTER_VERTICAL)
+                    : (Gravity.END | Gravity.CENTER_VERTICAL);
+        }
+        // Bottom row: fn/ctrl/opt/cmd then space then cmd/opt.
+        if (row == bottomRow || row == findViewById(R.id.bottomRow)) {
+            int n = row.getChildCount();
+            // fn, ctrl, opt, left cmd
+            if (n <= 3) {
+                return Gravity.START | Gravity.CENTER_VERTICAL;
+            }
+            // right cmd, right opt
+            if (n == 5 || n == 6) {
+                return Gravity.END | Gravity.CENTER_VERTICAL;
+            }
+        }
+        return Gravity.CENTER;
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -939,31 +1065,25 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * One-finger move, two-finger scroll (+inertia) or pinch zoom, three-finger drag,
-     * tap/double-tap, drag with on-screen L/R buttons.
-     * Pinch maps to Cmd + wheel; three-finger maps to left-button drag.
+     * One-finger move, two-finger scroll, three-finger drag, four-finger
+     * vertical swipe, five-finger pinch/spread, tap/double-tap.
      */
     private final class PadGesture {
         static final int MODE_NONE = 0;
         static final int MODE_MOVE = 1;
         static final int MODE_TWO_WAIT = 2;
         static final int MODE_SCROLL = 3;
-        static final int MODE_PINCH = 4;
         static final int MODE_THREE = 5;
+        static final int MODE_MULTI = 6;
 
-        static final float PINCH_SLOP_PX = 42f;
         static final float SCROLL_SLOP_PX = 8f;
-        static final float PINCH_STEP_PX = 16f;
+        static final float SWIPE_SLOP_PX = 48f;
+        static final float FIVE_SPAN_PX = 36f;
 
         int mode = MODE_NONE;
         float lastX = -1f;
         float lastY = -1f;
         float scrollLastY = -1f;
-        float pinchStartSpan = -1f;
-        float pinchLastSpan = -1f;
-        float twoStartAvgY = -1f;
-        float twoStartAvgX = -1f;
-        boolean cmdHeldForPinch;
         boolean threeDragging;
         long downTime;
         float downX;
@@ -974,6 +1094,11 @@ public class MainActivity extends Activity {
         long lastTapTime;
         float lastTapX;
         float lastTapY;
+        int maxPointers;
+        float multiStartX;
+        float multiStartY;
+        float multiStartSpan;
+        boolean multiFired;
 
         final Runnable inertiaRunnable = new Runnable() {
             @Override
@@ -999,10 +1124,11 @@ public class MainActivity extends Activity {
         void reset() {
             handler.removeCallbacks(inertiaRunnable);
             inertiaLeft = 0;
-            endPinch();
             endThreeDrag();
             mode = MODE_NONE;
-            lastX = lastY = scrollLastY = pinchStartSpan = pinchLastSpan = twoStartAvgY = twoStartAvgX = -1f;
+            lastX = lastY = scrollLastY = -1f;
+            maxPointers = 0;
+            multiFired = false;
         }
 
         boolean onTouch(MotionEvent event) {
@@ -1019,7 +1145,6 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_DOWN:
                     handler.removeCallbacks(inertiaRunnable);
                     inertiaLeft = 0;
-                    endPinch();
                     endThreeDrag();
                     downTime = SystemClock.uptimeMillis();
                     downX = event.getX();
@@ -1029,13 +1154,19 @@ public class MainActivity extends Activity {
                     movedEnough = false;
                     mode = MODE_MOVE;
                     scrollLastY = -1f;
-                    pinchStartSpan = pinchLastSpan = twoStartAvgY = twoStartAvgX = -1f;
+                    maxPointers = 1;
+                    multiFired = false;
                     return true;
                 case MotionEvent.ACTION_POINTER_DOWN:
                     movedEnough = true;
                     handler.removeCallbacks(inertiaRunnable);
                     inertiaLeft = 0;
-                    if (pointers >= 3) {
+                    if (pointers > maxPointers) {
+                        maxPointers = pointers;
+                    }
+                    if (pointers >= 4) {
+                        beginMulti(event);
+                    } else if (pointers >= 3) {
                         beginThreeDrag(event);
                     } else if (pointers == 2) {
                         endThreeDrag();
@@ -1043,13 +1174,21 @@ public class MainActivity extends Activity {
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    if (mode == MODE_THREE || pointers >= 3) {
+                    if (pointers > maxPointers) {
+                        maxPointers = pointers;
+                    }
+                    if (mode == MODE_MULTI || pointers >= 4) {
+                        if (mode != MODE_MULTI) {
+                            beginMulti(event);
+                        }
+                        handleMultiMove(event);
+                    } else if (mode == MODE_THREE || pointers >= 3) {
                         if (mode != MODE_THREE) {
                             beginThreeDrag(event);
                         }
                         moveThreeDrag(event);
                     } else if (pointers >= 2 || mode == MODE_TWO_WAIT
-                            || mode == MODE_SCROLL || mode == MODE_PINCH) {
+                            || mode == MODE_SCROLL) {
                         handleTwoFingerMove(event, scale);
                     } else {
                         float x = event.getX();
@@ -1068,20 +1207,25 @@ public class MainActivity extends Activity {
                     return true;
                 case MotionEvent.ACTION_POINTER_UP: {
                     int remaining = pointers - 1;
+                    if (mode == MODE_MULTI) {
+                        finishMulti(event);
+                    }
                     if (mode == MODE_THREE && remaining < 3) {
                         endThreeDrag();
                     }
-                    if (remaining >= 3) {
+                    if (multiFired) {
+                        mode = MODE_NONE;
+                    } else if (remaining >= 4) {
+                        beginMulti(event);
+                    } else if (remaining >= 3) {
                         beginThreeDrag(event, event.getActionIndex());
                     } else if (remaining == 2) {
-                        endPinch();
                         beginTwoFinger(event, event.getActionIndex());
                     } else if (remaining <= 1) {
                         if (mode == MODE_SCROLL && Math.abs(inertiaWheel) >= 1f) {
                             inertiaLeft = 5;
                             handler.postDelayed(inertiaRunnable, 40);
                         }
-                        endPinch();
                         mode = MODE_MOVE;
                         scrollLastY = -1f;
                         int idx = event.getActionIndex() == 0 ? 1 : 0;
@@ -1094,13 +1238,16 @@ public class MainActivity extends Activity {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    boolean wasMulti = mode == MODE_SCROLL || mode == MODE_PINCH
-                            || mode == MODE_TWO_WAIT || mode == MODE_THREE;
+                    boolean wasMulti = mode == MODE_SCROLL
+                            || mode == MODE_TWO_WAIT || mode == MODE_THREE
+                            || mode == MODE_MULTI || maxPointers >= 4;
+                    if (mode == MODE_MULTI) {
+                        finishMulti(event);
+                    }
                     if (mode == MODE_SCROLL && Math.abs(inertiaWheel) >= 1f && inertiaLeft == 0) {
                         inertiaLeft = 5;
                         handler.postDelayed(inertiaRunnable, 40);
                     }
-                    endPinch();
                     endThreeDrag();
                     mode = MODE_NONE;
                     scrollLastY = -1f;
@@ -1135,53 +1282,21 @@ public class MainActivity extends Activity {
         private void beginTwoFinger(MotionEvent event, int ignoreIndex) {
             endThreeDrag();
             mode = MODE_TWO_WAIT;
-            pinchStartSpan = pointerSpan(event, ignoreIndex);
-            pinchLastSpan = pinchStartSpan;
-            twoStartAvgY = averageY(event, ignoreIndex);
-            twoStartAvgX = averageX(event, ignoreIndex);
-            scrollLastY = twoStartAvgY;
+            scrollLastY = averageY(event, ignoreIndex);
         }
 
         private void handleTwoFingerMove(MotionEvent event, float scale) {
             if (event.getPointerCount() < 2) {
                 return;
             }
-            float span = pointerSpan(event, -1);
             float ay = averageY(event, -1);
-            float ax = averageX(event, -1);
             if (mode == MODE_TWO_WAIT) {
-                float spanDelta = Math.abs(span - pinchStartSpan);
-                float yDelta = Math.abs(ay - twoStartAvgY);
-                float xDelta = Math.abs(ax - twoStartAvgX);
-                // Mostly vertical travel is scroll, even if finger spacing wobbles.
-                if (yDelta >= SCROLL_SLOP_PX && yDelta >= spanDelta) {
+                float yDelta = Math.abs(ay - scrollLastY);
+                if (yDelta >= SCROLL_SLOP_PX) {
                     mode = MODE_SCROLL;
-                    scrollLastY = twoStartAvgY;
-                } else if (spanDelta >= PINCH_SLOP_PX
-                        && spanDelta >= yDelta * 2.4f
-                        && spanDelta >= xDelta * 1.6f) {
-                    mode = MODE_PINCH;
-                    pinchLastSpan = span;
-                } else if (yDelta >= SCROLL_SLOP_PX) {
-                    mode = MODE_SCROLL;
-                    scrollLastY = twoStartAvgY;
                 } else {
                     return;
                 }
-            }
-            if (mode == MODE_PINCH) {
-                float ds = span - pinchLastSpan;
-                while (ds >= PINCH_STEP_PX) {
-                    sendPinchWheel((byte) 1);
-                    pinchLastSpan += PINCH_STEP_PX;
-                    ds = span - pinchLastSpan;
-                }
-                while (ds <= -PINCH_STEP_PX) {
-                    sendPinchWheel((byte) -1);
-                    pinchLastSpan -= PINCH_STEP_PX;
-                    ds = span - pinchLastSpan;
-                }
-                return;
             }
             if (mode != MODE_SCROLL) {
                 mode = MODE_SCROLL;
@@ -1197,26 +1312,68 @@ public class MainActivity extends Activity {
             scrollLastY = ay;
         }
 
-        private void sendPinchWheel(byte wheel) {
-            holdCmdForPinch();
-            hid.sendMouse(mouseButtons, (byte) 0, (byte) 0, wheel);
+        private void beginMulti(MotionEvent event) {
+            endThreeDrag();
+            mode = MODE_MULTI;
+            if (!multiFired) {
+                multiStartX = averageX(event, -1);
+                multiStartY = averageY(event, -1);
+                multiStartSpan = pointerCloudSpan(event);
+            }
         }
 
-        private void holdCmdForPinch() {
-            if (cmdHeldForPinch || hid == null) {
+        private void handleMultiMove(MotionEvent event) {
+            if (multiFired || event.getPointerCount() < 4) {
                 return;
             }
-            hid.sendKeyboard((byte) (currentModifiers() | HidKeycodes.MOD_LEFT_GUI), new byte[6]);
-            cmdHeldForPinch = true;
+            finishMulti(event);
         }
 
-        private void endPinch() {
-            if (!cmdHeldForPinch || hid == null) {
-                cmdHeldForPinch = false;
+        private void finishMulti(MotionEvent event) {
+            if (multiFired) {
                 return;
             }
-            hid.sendKeyboard(currentModifiers(), new byte[6]);
-            cmdHeldForPinch = false;
+            float ax = averageX(event, -1);
+            float ay = averageY(event, -1);
+            float dx = ax - multiStartX;
+            float dy = ay - multiStartY;
+            float span = pointerCloudSpan(event);
+            float spanDelta = span - multiStartSpan;
+            if (maxPointers >= 5 && Math.abs(spanDelta) >= FIVE_SPAN_PX
+                    && Math.abs(spanDelta) > Math.abs(dy)) {
+                multiFired = true;
+                KeyFeedback.tick(MainActivity.this);
+                if (spanDelta < 0f) {
+                    sendMacLaunchpad();
+                } else {
+                    sendMacShowDesktop();
+                }
+                return;
+            }
+            if (maxPointers >= 4 && Math.abs(dy) >= SWIPE_SLOP_PX
+                    && Math.abs(dy) > Math.abs(dx) * 1.2f) {
+                multiFired = true;
+                KeyFeedback.tick(MainActivity.this);
+                if (dy < 0f) {
+                    sendMacMissionControl();
+                } else {
+                    sendMacAppExpose();
+                }
+            }
+        }
+
+        private float pointerCloudSpan(MotionEvent event) {
+            float cx = averageX(event, -1);
+            float cy = averageY(event, -1);
+            float sum = 0f;
+            int n = 0;
+            for (int i = 0; i < event.getPointerCount(); i++) {
+                float dx = event.getX(i) - cx;
+                float dy = event.getY(i) - cy;
+                sum += Math.hypot(dx, dy);
+                n++;
+            }
+            return n == 0 ? 0f : sum / n;
         }
 
         private void beginThreeDrag(MotionEvent event) {
@@ -1224,7 +1381,6 @@ public class MainActivity extends Activity {
         }
 
         private void beginThreeDrag(MotionEvent event, int ignoreIndex) {
-            endPinch();
             mode = MODE_THREE;
             lastX = averageX(event, ignoreIndex);
             lastY = averageY(event, ignoreIndex);

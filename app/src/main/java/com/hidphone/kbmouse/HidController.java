@@ -428,6 +428,55 @@ final class HidController {
         return down && up;
     }
 
+    /**
+     * Hold modifiers, tap {@code keycode}, then restore {@code restoreModifiers}.
+     * Reports are spaced so macOS is more likely to see a real chord.
+     */
+    void sendTimedChord(final byte modifiers, final byte keycode, final byte restoreModifiers) {
+        sendKeyboard(modifiers, new byte[6]);
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                sendKeyboard(modifiers, new byte[]{keycode, 0, 0, 0, 0, 0});
+                mainHandler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        sendKeyboard(modifiers, new byte[6]);
+                        mainHandler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                sendKeyboard(restoreModifiers, new byte[6]);
+                            }
+                        }, 30);
+                    }
+                }, 45);
+            }
+        }, 25);
+    }
+
+    /** Two taps of one modifier, used as a dictation trigger Mac can bind. */
+    void sendDoubleModifierTap(final byte modifier, final byte restoreModifiers) {
+        sendKeyboard(modifier, new byte[6]);
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                sendKeyboard(restoreModifiers, new byte[6]);
+                mainHandler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        sendKeyboard(modifier, new byte[6]);
+                        mainHandler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                sendKeyboard(restoreModifiers, new byte[6]);
+                            }
+                        }, 35);
+                    }
+                }, 90);
+            }
+        }, 35);
+    }
+
     boolean sendMouse(byte buttons, byte dx, byte dy, byte wheel) {
         if (!isConnected() || hidDevice == null || hostDevice == null) {
             return false;

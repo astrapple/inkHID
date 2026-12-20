@@ -26,11 +26,14 @@ final class HidDescriptors {
     static final int CONSUMER_VOL_UP = 0x00E9;
     /** AC Search — best-effort Spotlight / Search on macOS. */
     static final int CONSUMER_SPOTLIGHT = 0x0221;
-    /** Voice Command — best-effort Dictation / mic. */
+    /**
+     * Voice Command. Latest macOS often ignores this from a generic
+     * Bluetooth HID device; F5 no longer sends it.
+     */
     static final int CONSUMER_DICTATION = 0x00CF;
     /**
-     * Unused leftover consumer usage. F6 now sends the Mac lock shortcut
-     * Control+Command+Q instead of this HID usage.
+     * AL Terminal Lock. Previously tried for F6; latest macOS ignored it
+     * from this generic HID device.
      */
     static final int CONSUMER_FOCUS_DND = 0x019E;
 
