@@ -33,7 +33,6 @@ public class MainActivity extends Activity {
 
     private static final long TAP_MS = 280;
     private static final long FN_LONG_MS = 300;
-    private static final long CAPS_DOUBLE_MS = 300;
     private static final float TAP_SLOP_PX = 24f;
 
     private ToggleButton leftShift;
@@ -64,12 +63,6 @@ public class MainActivity extends Activity {
     private boolean fnPadActive;
     private boolean fnLongTriggered;
     private boolean lastDarkTheme;
-    /** Local caps-lock lamp; host LED reports are optional and may be absent. */
-    private boolean capsLockOn;
-    private long lastCapsTapUp;
-    private boolean capsSecondTap;
-    private View capsLamp;
-    private View capsCell;
 
     private HidController hid;
     private byte mouseButtons;
@@ -85,13 +78,6 @@ public class MainActivity extends Activity {
                 KeyFeedback.tick(MainActivity.this);
                 updateFnPadOverlay();
             }
-        }
-    };
-
-    private final Runnable capsSingleTap = new Runnable() {
-        @Override
-        public void run() {
-            sendInputSourceShortcut();
         }
     };
 
@@ -166,14 +152,6 @@ public class MainActivity extends Activity {
             hid.tryAutoReconnect();
         }
         updateFnPadOverlay();
-    }
-
-    @Override
-    protected void onPause() {
-        handler.removeCallbacks(capsSingleTap);
-        lastCapsTapUp = 0;
-        capsSecondTap = false;
-        super.onPause();
     }
 
     @Override
@@ -626,10 +604,8 @@ public class MainActivity extends Activity {
                 View child = g.getChildAt(i);
                 if (child instanceof TextView) {
                     ((TextView) child).setTextColor(ink);
-                } else         if (child instanceof ImageView) {
+                } else if (child instanceof ImageView) {
                     ((ImageView) child).setColorFilter(ink);
-                } else if (child == capsLamp) {
-                    refreshCapsLamp(pressed);
                 }
             }
         }
@@ -689,83 +665,22 @@ public class MainActivity extends Activity {
         row.addView(cell);
     }
 
+    /** 中/英: Mac input-source switch only, Control + Space. */
     private void addCapsKey(LinearLayout row, float weight) {
-        final LinearLayout cell = new LinearLayout(this);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
-        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
-        cell.setLayoutParams(lp);
-        cell.setOrientation(LinearLayout.HORIZONTAL);
-        cell.setGravity(Gravity.CENTER);
-        cell.setClickable(true);
-        cell.setFocusable(true);
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.ic_key_caps);
-        icon.setColorFilter(AppPrefs.fgColor(this));
-        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(20)));
-
-        capsLamp = new View(this);
-        LinearLayout.LayoutParams lampLp = new LinearLayout.LayoutParams(dp(7), dp(7));
-        lampLp.setMargins(dp(4), 0, 0, 0);
-        capsLamp.setLayoutParams(lampLp);
-
-        cell.addView(icon);
-        cell.addView(capsLamp);
-        cell.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        cell.setPadding(dp(4), 0, dp(4), 0);
-        applyKeyBorder(cell);
-        capsCell = cell;
-        refreshCapsLamp(false);
-        cell.setOnTouchListener(new View.OnTouchListener() {
+        Button b = makeKeyButton(getString(R.string.caps_ime_label), weight);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(4), 0, dp(4), 0);
+        b.setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                int a = event.getActionMasked();
-                if (a == MotionEvent.ACTION_DOWN) {
-                    setOrdinaryKeyPressed(v, true);
-                    long now = SystemClock.uptimeMillis();
-                    if (lastCapsTapUp > 0 && now - lastCapsTapUp <= CAPS_DOUBLE_MS) {
-                        handler.removeCallbacks(capsSingleTap);
-                        capsSecondTap = true;
-                    } else {
-                        capsSecondTap = false;
-                    }
-                    return true;
-                }
-                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                    setOrdinaryKeyPressed(v, false);
-                    if (a == MotionEvent.ACTION_UP) {
-                        handleCapsRelease();
-                    } else {
-                        capsSecondTap = false;
-                    }
-                    return true;
-                }
-                return true;
+            public void onClick(View v) {
+                sendInputSourceShortcut();
             }
         });
-        row.addView(cell);
+        wirePressHighlight(b);
+        row.addView(b);
     }
 
-    /**
-     * Single Caps tap, after the double-tap window, switches input.
-     * A second tap within about 300ms toggles caps lock instead.
-     */
-    private void handleCapsRelease() {
-        if (capsSecondTap) {
-            capsSecondTap = false;
-            lastCapsTapUp = 0;
-            handler.removeCallbacks(capsSingleTap);
-            toggleCapsLock();
-            return;
-        }
-        lastCapsTapUp = SystemClock.uptimeMillis();
-        handler.removeCallbacks(capsSingleTap);
-        handler.postDelayed(capsSingleTap, CAPS_DOUBLE_MS);
-    }
-
-    /** Short Caps tap: Mac input-source switch, Control + Space. */
+    /** 中/英 tap: Mac input-source switch, Control + Space. */
     private void sendInputSourceShortcut() {
         KeyFeedback.tick(this);
         if (hid == null || !hid.isConnected()) {
@@ -774,32 +689,6 @@ public class MainActivity extends Activity {
         }
         byte mods = (byte) (currentModifiers() | HidKeycodes.MOD_LEFT_CTRL);
         hid.sendTimedChord(mods, HidKeycodes.KEY_SPACE, currentModifiers());
-    }
-
-    /** Caps double-tap: toggle Caps Lock and the lamp. */
-    private void toggleCapsLock() {
-        KeyFeedback.tick(this);
-        if (hid == null || !hid.isConnected()) {
-            Toast.makeText(this, "尚未连接", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        hid.sendKeyStroke(currentModifiers(), HidKeycodes.KEY_CAPSLOCK);
-        capsLockOn = !capsLockOn;
-        refreshCapsLamp(false);
-    }
-
-    private void refreshCapsLamp(boolean pressed) {
-        if (capsLamp == null) {
-            return;
-        }
-        int fg = AppPrefs.fgColor(this);
-        int bg = AppPrefs.bgColor(this);
-        int ink = pressed ? bg : fg;
-        GradientDrawable lamp = new GradientDrawable();
-        lamp.setShape(GradientDrawable.OVAL);
-        lamp.setStroke(dp(1), ink);
-        lamp.setColor(capsLockOn ? ink : Color.TRANSPARENT);
-        capsLamp.setBackground(lamp);
     }
 
     /**
@@ -1052,9 +941,8 @@ public class MainActivity extends Activity {
             return;
         }
         hid.sendKeyStroke(currentModifiers(), keycode);
-        if (keycode != HidKeycodes.KEY_CAPSLOCK
-                && ((leftShift != null && leftShift.isChecked())
-                || (rightShift != null && rightShift.isChecked()))) {
+        if ((leftShift != null && leftShift.isChecked())
+                || (rightShift != null && rightShift.isChecked())) {
             if (leftShift != null) {
                 leftShift.setChecked(false);
             }

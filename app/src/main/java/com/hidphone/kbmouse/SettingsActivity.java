@@ -75,7 +75,7 @@ public class SettingsActivity extends Activity implements HidController.Listener
         soundVolSeek = findViewById(R.id.soundVolSeek);
         hid = HidSession.get(this);
         TextView versionText = findViewById(R.id.versionText);
-        String versionName = "1.1.1";
+        String versionName = "1.1.2";
         try {
             versionName = getPackageManager()
                     .getPackageInfo(getPackageName(), 0).versionName;

@@ -43,7 +43,8 @@
     <string name="scroll_high">高</string>
     <string name="usage_title">使用说明</string>
     <string name="fn_pad_note">触控：Fn 点按粘滞 F 键，长按全屏触控。双指滚动。</string>
-    <string name="fkey_map_note">F5 连按两次 Control。F6：Control+Command+Q。Caps 单击切换输入，双击锁定。</string>
+    <string name="fkey_map_note">F5 连按两次 Control。F6：Control+Command+Q。中/英 切换输入。大写用 Shift 锁定。</string>
+    <string name="caps_ime_label">中/英</string>
     <string name="version_title">版本</string>
     <string name="version_label">%1$s</string>
     <string name="copyright_line">© 2026 astrazhao</string>
