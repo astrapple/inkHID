@@ -869,6 +869,14 @@ public class MainActivity extends Activity {
             tb.setTextColor(fg);
         }
         tb.setBackground(d);
+        Object tag = tb.getTag();
+        if (tag instanceof Integer && ((Integer) tag) == R.drawable.ic_key_shift) {
+            int iconRes = tb.isChecked() ? R.drawable.ic_key_shift_lock : R.drawable.ic_key_shift;
+            Drawable locked = getResources().getDrawable(iconRes).mutate();
+            locked.setColorFilter(tb.isChecked() ? bg : fg, PorterDuff.Mode.SRC_IN);
+            tb.setForeground(locked);
+            return;
+        }
         Drawable fgIcon = tb.getForeground();
         if (fgIcon != null) {
             fgIcon = fgIcon.mutate();
@@ -941,15 +949,6 @@ public class MainActivity extends Activity {
             return;
         }
         hid.sendKeyStroke(currentModifiers(), keycode);
-        if ((leftShift != null && leftShift.isChecked())
-                || (rightShift != null && rightShift.isChecked())) {
-            if (leftShift != null) {
-                leftShift.setChecked(false);
-            }
-            if (rightShift != null) {
-                rightShift.setChecked(false);
-            }
-        }
     }
 
     private void wireTrackPad(View pad, final PadGesture g) {

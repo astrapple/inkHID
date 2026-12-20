@@ -24,10 +24,10 @@
     <style name="HidActionSm" parent="HidAction" />
 
     <style name="HidActionCol">
-        <item name="android:layout_width">120dp</item>
+        <item name="android:layout_width">112dp</item>
         <item name="android:layout_height">26dp</item>
         <item name="android:layout_margin">1dp</item>
-        <item name="android:minWidth">120dp</item>
+        <item name="android:minWidth">112dp</item>
         <item name="android:minHeight">26dp</item>
         <item name="android:padding">0dp</item>
         <item name="android:gravity">center</item>
@@ -51,7 +51,7 @@
     </style>
 
     <style name="HidRowStatus">
-        <item name="android:layout_width">86dp</item>
+        <item name="android:layout_width">78dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">start|center_vertical</item>
         <item name="android:maxLines">1</item>
