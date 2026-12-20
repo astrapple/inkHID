@@ -14,13 +14,23 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Full-width header: both titles share this one row. -->
+        <TextView
+            android:id="@+id/settingsTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="22dp"
+            android:text="@string/settings_title"
+            android:textColor="@android:color/black"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:id="@+id/settingsTopBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="22dp"
+            android:minHeight="20dp"
             android:orientation="horizontal"
+            android:paddingTop="1dp"
             android:paddingBottom="2dp">
 
             <TextView
@@ -185,6 +195,15 @@
                         style="@style/HidActionHint"
                         android:text="@string/hint_stop" />
                 </LinearLayout>
+                <TextView
+                    android:id="@+id/detailText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:paddingTop="1dp"
+                    android:textColor="@android:color/black"
+                    android:textSize="10sp" />
 
                 <TextView style="@style/HidSection" android:text="@string/usage_title" />
                 <TextView
@@ -219,25 +238,12 @@
                     android:layout_height="0dp"
                     android:layout_weight="1" />
 
-                <LinearLayout
-                    android:id="@+id/rowBack"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                <Button
+                    android:id="@+id/btnBack"
+                    style="@style/HidActionCol"
+                    android:layout_gravity="start"
                     android:layout_marginTop="2dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingEnd="56dp">
-                    <TextView
-                        android:id="@+id/detailText"
-                        style="@style/HidRowStatus" />
-                    <Button
-                        android:id="@+id/btnBack"
-                        style="@style/HidActionCol"
-                        android:text="@string/btn_back" />
-                    <TextView
-                        style="@style/HidActionHint"
-                        android:text="@string/hint_back" />
-                </LinearLayout>
+                    android:text="@string/btn_back" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

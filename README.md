@@ -1,10 +1,10 @@
 # inkHID
 
-inkHID 把 Android 设备变成蓝牙键盘和鼠标。应用在横屏下提供键盘、触控板和功能键；蓝牙广播名与应用显示名都是 **inkHID**。
+inkHID 是为墨水屏阅读器设计的黑白蓝牙键盘和鼠标应用，不是为普通 Android 手机设计的。普通 Android 设备或许能运行，但按键外观可能不同。应用在横屏下提供键盘、触控板和功能键；蓝牙广播名与应用显示名都是 **inkHID**。
 
 目前**只在 macOS 上实测过**。Windows 和其他主机未测试，媒体键和 Fn 行为可能不同。
 
-发送端在海信 TOUCH（**Hisense TOUCH HITV205N**，Android 11）上测试。其他 Android 设备需要系统支持 **Bluetooth HID Device**；很多手机没有这项能力，无法作为蓝牙键盘鼠标使用。
+发送端在海信 Touch Lite（**TOUCH OS 1.0**，Android 11）上测试。其他 Android 设备需要系统支持 **Bluetooth HID Device**；很多手机没有这项能力，无法作为蓝牙键盘鼠标使用。
 
 ## 安装 APK
 
