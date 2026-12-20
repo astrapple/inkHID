@@ -6,6 +6,8 @@ inkHID 是为墨水屏阅读器设计的黑白蓝牙键鼠（含触控板）应�
 
 发送端在海信 Touch Lite（**TOUCH OS 1.0**，Android 11）上测试。其他 Android 设备需要系统支持 **Bluetooth HID Device**。
 
+![横屏主界面：键盘和右侧触控板](docs/images/keyboard-trackpad.png)
+
 ## 安装 APK
 
 1. 从本仓库的 [Releases](https://github.com/astrapple/inkHID/releases) 下载 APK（若尚未发布新版本，可按下文从源码构建）。
@@ -20,6 +22,8 @@ inkHID 是为墨水屏阅读器设计的黑白蓝牙键鼠（含触控板）应�
 ## 触控板手势（面向 Mac）
 
 右侧触控板和 Fn 长按全屏触控板使用同一套规则。
+
+![Fn 长按后的全屏触控板](docs/images/trackpad-fullscreen.png)
 
 - 单指轻点、双击、配合左右键拖移：保持原样。
 - 双指上下滑动：滚动。
@@ -37,6 +41,10 @@ inkHID 是为墨水屏阅读器设计的黑白蓝牙键鼠（含触控板）应�
 - **中/英**键发送 **Control + Space**，只切换中英文输入法。
 - 右区触控开关在触控板关闭时显示带拇指的手掌图标，打开后显示左箭头以收起。
 - 使用触控板时，设备自带的边缘手势仍可能被触发。
+
+| 深色键盘 | 浅色全键盘 |
+| --- | --- |
+| ![深色键盘](docs/images/keyboard-dark.png) | ![浅色全键盘](docs/images/keyboard-light.png) |
 
 ## 首次安装默认设置
 
