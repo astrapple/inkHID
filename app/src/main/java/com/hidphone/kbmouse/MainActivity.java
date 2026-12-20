@@ -3,7 +3,9 @@ package com.hidphone.kbmouse;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -59,6 +61,9 @@ public class MainActivity extends Activity {
     private boolean fnPadActive;
     private boolean fnLongTriggered;
     private boolean lastDarkTheme;
+    /** Local caps-lock lamp; host LED reports are optional and may be absent. */
+    private boolean capsLockOn;
+    private View capsLamp;
 
     private HidController hid;
     private byte mouseButtons;
@@ -258,7 +263,7 @@ public class MainActivity extends Activity {
         addFKey(fRow, "▦", 0, "F3", HidKeycodes.KEY_F3, HidDescriptors.CONSUMER_MISSION_CONTROL);
         addFKey(fRow, null, R.drawable.ic_fkey_search, "F4", HidKeycodes.KEY_F4, HidDescriptors.CONSUMER_SPOTLIGHT);
         addFKey(fRow, null, R.drawable.ic_fkey_mic, "F5", HidKeycodes.KEY_F5, HidDescriptors.CONSUMER_DICTATION);
-        addFKey(fRow, null, R.drawable.ic_fkey_lock, "F6", HidKeycodes.KEY_F6, HidDescriptors.CONSUMER_FOCUS_DND);
+        addFKey(fRow, null, R.drawable.ic_fkey_lock, "F6", HidKeycodes.KEY_F6, 0);
         addFKey(fRow, "⏮", 0, "F7", HidKeycodes.KEY_F7, HidDescriptors.CONSUMER_SCAN_PREV);
         addFKey(fRow, "⏯", 0, "F8", HidKeycodes.KEY_F8, HidDescriptors.CONSUMER_PLAY_PAUSE);
         addFKey(fRow, "⏭", 0, "F9", HidKeycodes.KEY_F9, HidDescriptors.CONSUMER_SCAN_NEXT);
@@ -281,12 +286,12 @@ public class MainActivity extends Activity {
         addKey(num, ")\n0", 1f, HidKeycodes.KEY_0);
         addKey(num, "_\n-", 1f, HidKeycodes.KEY_MINUS);
         addKey(num, "+\n=", 1f, HidKeycodes.KEY_EQUAL);
-        addKey(num, "delete", 1.3f, HidKeycodes.KEY_BACKSPACE);
+        addGlyphKey(num, R.drawable.ic_key_delete, 1.3f, HidKeycodes.KEY_BACKSPACE);
         body.addView(num);
 
         // Widen Tab; narrow right punctuation so letters shift toward center
         LinearLayout qwerty = newRow();
-        addKey(qwerty, "tab", 1.55f, HidKeycodes.KEY_TAB);
+        addGlyphKey(qwerty, R.drawable.ic_key_tab, 1.55f, HidKeycodes.KEY_TAB);
         addKey(qwerty, "Q", 1f, HidKeycodes.KEY_Q);
         addKey(qwerty, "W", 1f, HidKeycodes.KEY_W);
         addKey(qwerty, "E", 1f, HidKeycodes.KEY_E);
@@ -303,7 +308,7 @@ public class MainActivity extends Activity {
         body.addView(qwerty);
 
         LinearLayout home = newRow();
-        addKey(home, "caps", 1.7f, HidKeycodes.KEY_CAPSLOCK);
+        addCapsKey(home, 1.7f);
         addKey(home, "A", 1f, HidKeycodes.KEY_A);
         addKey(home, "S", 1f, HidKeycodes.KEY_S);
         addKey(home, "D", 1f, HidKeycodes.KEY_D);
@@ -315,11 +320,11 @@ public class MainActivity extends Activity {
         addKey(home, "L", 1f, HidKeycodes.KEY_L);
         addKey(home, ":\n;", 0.8f, HidKeycodes.KEY_SEMICOLON);
         addKey(home, "\"\n'", 0.8f, HidKeycodes.KEY_APOSTROPHE);
-        addKey(home, "return", 1.1f, HidKeycodes.KEY_ENTER);
+        addGlyphKey(home, R.drawable.ic_key_return, 1.1f, HidKeycodes.KEY_ENTER);
         body.addView(home);
 
         LinearLayout shiftRow = newRow();
-        leftShift = addModToggle(shiftRow, "shift", 1.85f);
+        leftShift = addModToggle(shiftRow, "shift", 1.85f, R.drawable.ic_key_shift);
         addKey(shiftRow, "Z", 1f, HidKeycodes.KEY_Z);
         addKey(shiftRow, "X", 1f, HidKeycodes.KEY_X);
         addKey(shiftRow, "C", 1f, HidKeycodes.KEY_C);
@@ -330,7 +335,7 @@ public class MainActivity extends Activity {
         addKey(shiftRow, "<\n,", 0.75f, HidKeycodes.KEY_COMMA);
         addKey(shiftRow, ">\n.", 0.75f, HidKeycodes.KEY_DOT);
         addKey(shiftRow, "?\n/", 0.75f, HidKeycodes.KEY_SLASH);
-        rightShift = addModToggle(shiftRow, "shift", 1.85f);
+        rightShift = addModToggle(shiftRow, "shift", 1.85f, R.drawable.ic_key_shift);
         body.addView(shiftRow);
 
         fnButton = addFnHoldKey(bottom, "fn", 1.0f);
@@ -409,6 +414,8 @@ public class MainActivity extends Activity {
                 }
                 if (fnSticky) {
                     hid.sendKeyStroke(currentModifiers(), fKeycode);
+                } else if (fKeycode == HidKeycodes.KEY_F6) {
+                    sendMacLockShortcut();
                 } else if (consumerUsage != 0) {
                     hid.sendConsumerStroke(consumerUsage);
                 } else {
@@ -551,22 +558,127 @@ public class MainActivity extends Activity {
                 View child = g.getChildAt(i);
                 if (child instanceof TextView) {
                     ((TextView) child).setTextColor(ink);
-                } else if (child instanceof ImageView) {
+                } else         if (child instanceof ImageView) {
                     ((ImageView) child).setColorFilter(ink);
+                } else if (child == capsLamp) {
+                    refreshCapsLamp(pressed);
                 }
             }
         }
     }
 
+    private void addGlyphKey(LinearLayout row, int iconRes, float weight, final byte keycode) {
+        final LinearLayout cell = new LinearLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        cell.setLayoutParams(lp);
+        cell.setGravity(Gravity.CENTER);
+        cell.setClickable(true);
+        cell.setFocusable(true);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(AppPrefs.fgColor(this));
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(22), dp(22)));
+        cell.addView(icon);
+        applyKeyBorder(cell);
+        wirePressHighlight(cell);
+        cell.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tapKey(keycode);
+            }
+        });
+        row.addView(cell);
+    }
+
+    private void addCapsKey(LinearLayout row, float weight) {
+        final LinearLayout cell = new LinearLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        cell.setLayoutParams(lp);
+        cell.setOrientation(LinearLayout.HORIZONTAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setClickable(true);
+        cell.setFocusable(true);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_key_caps);
+        icon.setColorFilter(AppPrefs.fgColor(this));
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(20)));
+
+        capsLamp = new View(this);
+        LinearLayout.LayoutParams lampLp = new LinearLayout.LayoutParams(dp(7), dp(7));
+        lampLp.setMargins(dp(4), 0, 0, 0);
+        capsLamp.setLayoutParams(lampLp);
+
+        cell.addView(icon);
+        cell.addView(capsLamp);
+        applyKeyBorder(cell);
+        wirePressHighlight(cell);
+        refreshCapsLamp(false);
+        cell.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tapKey(HidKeycodes.KEY_CAPSLOCK);
+            }
+        });
+        row.addView(cell);
+    }
+
+    private void refreshCapsLamp(boolean pressed) {
+        if (capsLamp == null) {
+            return;
+        }
+        int fg = AppPrefs.fgColor(this);
+        int bg = AppPrefs.bgColor(this);
+        int ink = pressed ? bg : fg;
+        GradientDrawable lamp = new GradientDrawable();
+        lamp.setShape(GradientDrawable.OVAL);
+        lamp.setStroke(dp(1), ink);
+        lamp.setColor(capsLockOn ? ink : Color.TRANSPARENT);
+        capsLamp.setBackground(lamp);
+    }
+
+    /** Mac lock screen: Control + Command + Q. */
+    private void sendMacLockShortcut() {
+        if (hid == null || !hid.isConnected()) {
+            return;
+        }
+        byte mods = (byte) (currentModifiers()
+                | HidKeycodes.MOD_LEFT_CTRL
+                | HidKeycodes.MOD_LEFT_GUI);
+        byte[] keys = new byte[]{HidKeycodes.KEY_Q, 0, 0, 0, 0, 0};
+        hid.sendKeyboard(mods, keys);
+        hid.sendKeyboard(currentModifiers(), new byte[6]);
+    }
+
     private ToggleButton addModToggle(LinearLayout row, String label, float weight) {
+        return addModToggle(row, label, weight, 0);
+    }
+
+    private ToggleButton addModToggle(LinearLayout row, String label, float weight, int iconRes) {
         ToggleButton tb = new ToggleButton(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
         lp.setMargins(dp(1), dp(1), dp(1), dp(1));
         tb.setLayoutParams(lp);
-        tb.setText(label);
-        tb.setTextOn(label);
-        tb.setTextOff(label);
+        if (iconRes != 0) {
+            tb.setText("");
+            tb.setTextOn("");
+            tb.setTextOff("");
+            Drawable icon = getResources().getDrawable(iconRes).mutate();
+            tb.setForeground(icon);
+            tb.setForegroundGravity(Gravity.CENTER);
+            tb.setTag(iconRes);
+        } else {
+            tb.setText(label);
+            tb.setTextOn(label);
+            tb.setTextOff(label);
+        }
         tb.setAllCaps(false);
         tb.setGravity(Gravity.CENTER);
         tb.setPadding(0, 0, 0, 0);
@@ -653,6 +765,12 @@ public class MainActivity extends Activity {
             tb.setTextColor(fg);
         }
         tb.setBackground(d);
+        Drawable fgIcon = tb.getForeground();
+        if (fgIcon != null) {
+            fgIcon = fgIcon.mutate();
+            fgIcon.setColorFilter(tb.isChecked() ? bg : fg, PorterDuff.Mode.SRC_IN);
+            tb.setForeground(fgIcon);
+        }
     }
 
     /**
@@ -718,6 +836,10 @@ public class MainActivity extends Activity {
             return;
         }
         hid.sendKeyStroke(currentModifiers(), keycode);
+        if (keycode == HidKeycodes.KEY_CAPSLOCK) {
+            capsLockOn = !capsLockOn;
+            refreshCapsLamp(false);
+        }
         if (keycode != HidKeycodes.KEY_CAPSLOCK
                 && ((leftShift != null && leftShift.isChecked())
                 || (rightShift != null && rightShift.isChecked()))) {
@@ -829,8 +951,8 @@ public class MainActivity extends Activity {
         static final int MODE_PINCH = 4;
         static final int MODE_THREE = 5;
 
-        static final float PINCH_SLOP_PX = 20f;
-        static final float SCROLL_SLOP_PX = 10f;
+        static final float PINCH_SLOP_PX = 42f;
+        static final float SCROLL_SLOP_PX = 8f;
         static final float PINCH_STEP_PX = 16f;
 
         int mode = MODE_NONE;
@@ -840,6 +962,7 @@ public class MainActivity extends Activity {
         float pinchStartSpan = -1f;
         float pinchLastSpan = -1f;
         float twoStartAvgY = -1f;
+        float twoStartAvgX = -1f;
         boolean cmdHeldForPinch;
         boolean threeDragging;
         long downTime;
@@ -879,7 +1002,7 @@ public class MainActivity extends Activity {
             endPinch();
             endThreeDrag();
             mode = MODE_NONE;
-            lastX = lastY = scrollLastY = pinchStartSpan = pinchLastSpan = twoStartAvgY = -1f;
+            lastX = lastY = scrollLastY = pinchStartSpan = pinchLastSpan = twoStartAvgY = twoStartAvgX = -1f;
         }
 
         boolean onTouch(MotionEvent event) {
@@ -906,7 +1029,7 @@ public class MainActivity extends Activity {
                     movedEnough = false;
                     mode = MODE_MOVE;
                     scrollLastY = -1f;
-                    pinchStartSpan = pinchLastSpan = twoStartAvgY = -1f;
+                    pinchStartSpan = pinchLastSpan = twoStartAvgY = twoStartAvgX = -1f;
                     return true;
                 case MotionEvent.ACTION_POINTER_DOWN:
                     movedEnough = true;
@@ -1015,6 +1138,7 @@ public class MainActivity extends Activity {
             pinchStartSpan = pointerSpan(event, ignoreIndex);
             pinchLastSpan = pinchStartSpan;
             twoStartAvgY = averageY(event, ignoreIndex);
+            twoStartAvgX = averageX(event, ignoreIndex);
             scrollLastY = twoStartAvgY;
         }
 
@@ -1024,15 +1148,23 @@ public class MainActivity extends Activity {
             }
             float span = pointerSpan(event, -1);
             float ay = averageY(event, -1);
+            float ax = averageX(event, -1);
             if (mode == MODE_TWO_WAIT) {
                 float spanDelta = Math.abs(span - pinchStartSpan);
                 float yDelta = Math.abs(ay - twoStartAvgY);
-                if (spanDelta >= PINCH_SLOP_PX && spanDelta > yDelta * 1.15f) {
+                float xDelta = Math.abs(ax - twoStartAvgX);
+                // Mostly vertical travel is scroll, even if finger spacing wobbles.
+                if (yDelta >= SCROLL_SLOP_PX && yDelta >= spanDelta) {
+                    mode = MODE_SCROLL;
+                    scrollLastY = twoStartAvgY;
+                } else if (spanDelta >= PINCH_SLOP_PX
+                        && spanDelta >= yDelta * 2.4f
+                        && spanDelta >= xDelta * 1.6f) {
                     mode = MODE_PINCH;
                     pinchLastSpan = span;
                 } else if (yDelta >= SCROLL_SLOP_PX) {
                     mode = MODE_SCROLL;
-                    scrollLastY = ay;
+                    scrollLastY = twoStartAvgY;
                 } else {
                     return;
                 }

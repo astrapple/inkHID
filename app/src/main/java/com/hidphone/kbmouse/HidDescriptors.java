@@ -29,8 +29,8 @@ final class HidDescriptors {
     /** Voice Command — best-effort Dictation / mic. */
     static final int CONSUMER_DICTATION = 0x00CF;
     /**
-     * AL Terminal Lock / Screensaver (0x019E) — F6 lock-screen (icon 🔒).
-     * Host may ignore; not a standard DND consumer usage.
+     * Unused leftover consumer usage. F6 now sends the Mac lock shortcut
+     * Control+Command+Q instead of this HID usage.
      */
     static final int CONSUMER_FOCUS_DND = 0x019E;
 

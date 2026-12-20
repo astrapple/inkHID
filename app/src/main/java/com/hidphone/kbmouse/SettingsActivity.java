@@ -3,10 +3,13 @@ package com.hidphone.kbmouse;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
@@ -20,7 +23,9 @@ public class SettingsActivity extends Activity implements HidController.Listener
     private static final int REQ_DISCOVERABLE = 1002;
     private static final int DISCOVERABLE_SECONDS = 300;
 
-    private TextView statusText;
+    private TextView statusBt;
+    private TextView statusHid;
+    private TextView statusConn;
     private TextView detailText;
     private TextView brightnessLabel;
     private TextView soundVolLabel;
@@ -28,6 +33,28 @@ public class SettingsActivity extends Activity implements HidController.Listener
     private SeekBar soundVolSeek;
     private HidController hid;
     private final HidController.Listener self = this;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(wrapSettingsContext(newBase));
+    }
+
+    /**
+     * Ignore system font scale and map the landscape short side to 360dp
+     * so the settings page scales with the screen and still fits one page.
+     */
+    private static Context wrapSettingsContext(Context base) {
+        Configuration cfg = new Configuration(base.getResources().getConfiguration());
+        cfg.fontScale = 1f;
+        DisplayMetrics dm = base.getResources().getDisplayMetrics();
+        int shortSide = Math.min(dm.widthPixels, dm.heightPixels);
+        float density = shortSide / 360f;
+        if (density < 1f) {
+            density = 1f;
+        }
+        cfg.densityDpi = Math.round(density * 160f);
+        return base.createConfigurationContext(cfg);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,7 +65,9 @@ public class SettingsActivity extends Activity implements HidController.Listener
         applySettingsTheme();
         KeyFeedback.ensureLoaded(this);
 
-        statusText = findViewById(R.id.statusText);
+        statusBt = findViewById(R.id.statusBt);
+        statusHid = findViewById(R.id.statusHid);
+        statusConn = findViewById(R.id.statusConn);
         detailText = findViewById(R.id.detailText);
         brightnessLabel = findViewById(R.id.brightnessLabel);
         soundVolLabel = findViewById(R.id.soundVolLabel);
@@ -327,7 +356,9 @@ public class SettingsActivity extends Activity implements HidController.Listener
             if (resultCode == RESULT_OK) {
                 hid.start();
             } else {
-                statusText.setText("蓝牙：关");
+                statusBt.setText(getString(R.string.status_bt, "关"));
+                statusHid.setText(getString(R.string.status_hid, "—"));
+                statusConn.setText(getString(R.string.status_conn, "未连接"));
                 detailText.setText("请开启蓝牙");
             }
             return;
@@ -347,7 +378,9 @@ public class SettingsActivity extends Activity implements HidController.Listener
     private void ensureBluetooth() {
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
         if (adapter == null) {
-            statusText.setText("蓝牙：无");
+            statusBt.setText(getString(R.string.status_bt, "无"));
+            statusHid.setText(getString(R.string.status_hid, "—"));
+            statusConn.setText(getString(R.string.status_conn, "未连接"));
             return;
         }
         if (!adapter.isEnabled()) {
@@ -388,9 +421,10 @@ public class SettingsActivity extends Activity implements HidController.Listener
     @Override
     public void onStatus(boolean btOn, boolean profileReady, boolean registered,
                          String connectionLabel, String detail) {
-        statusText.setText("蓝牙：" + (btOn ? "开" : "关")
-                + "  HID：" + (profileReady ? (registered ? "已注册" : "可用") : "不可用")
-                + "  连接：" + connectionLabel);
+        statusBt.setText(getString(R.string.status_bt, btOn ? "开" : "关"));
+        statusHid.setText(getString(R.string.status_hid,
+                profileReady ? (registered ? "已注册" : "可用") : "不可用"));
+        statusConn.setText(getString(R.string.status_conn, connectionLabel));
         detailText.setText(detail == null ? "" : detail);
     }
 
