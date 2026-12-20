@@ -1,0 +1,39 @@
+# Built artifacts
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+app/build/
+.gradle/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Local Android SDK path and machine config
+local.properties
+*.iml
+.idea/
+.navigation/
+
+# Signing keys, keystores, and password files
+*.jks
+*.keystore
+*.keystore.*
+debug.keystore
+app/debug.keystore
+keystore.properties
+signing.properties
+*.key
+*.pem
+google-services.json
+
+# OS / editor
+.DS_Store
+*.swp
+*~
+.vscode/

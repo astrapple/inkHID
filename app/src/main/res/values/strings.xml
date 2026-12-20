@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">inkHID</string>
+    <string name="settings_title">设置</string>
+    <string name="btn_settings">设置</string>
+    <string name="btn_back">返回</string>
+    <string name="btn_start">开始可配对</string>
+    <string name="btn_stop">断开 / 停止广播</string>
+    <string name="btn_refresh">刷新状态</string>
+    <string name="btn_left">左键</string>
+    <string name="btn_right">右键</string>
+    <string name="btn_pad_show">触控</string>
+    <string name="btn_pad_hide">收起</string>
+    <string name="feedback_title">按键反馈</string>
+    <string name="fb_off">关</string>
+    <string name="fb_vib">震动</string>
+    <string name="fb_snd">声音</string>
+    <string name="fb_both">两者</string>
+    <string name="vib_title">震动强度</string>
+    <string name="haptic_off">关</string>
+    <string name="haptic_low">低</string>
+    <string name="haptic_med">中</string>
+    <string name="haptic_high">高</string>
+    <string name="sound_style_title">按键音风格</string>
+    <string name="style_magic">Magic</string>
+    <string name="style_bb">黑莓</string>
+    <string name="style_mech">机械</string>
+    <string name="sound_vol_label">音量 %1$d%%</string>
+    <string name="display_title">屏幕 / 背光</string>
+    <string name="keep_screen_on">常亮</string>
+    <string name="allow_dim">可变暗</string>
+    <string name="brightness_label">亮度 %1$d%%</string>
+    <string name="display_note">仅窗口亮度（无法改系统锁屏白名单）。</string>
+    <string name="appearance_title">外观</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="scroll_title">双指滚动灵敏度</string>
+    <string name="scroll_low">低</string>
+    <string name="scroll_med">中</string>
+    <string name="scroll_high">高</string>
+    <string name="fn_pad_title">触控 / Fn</string>
+    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏灰蒙触控（松开关闭）。</string>
+    <string name="fkey_map_title">F 键（Mac）</string>
+    <string name="fkey_map_note">默认多媒体 Consumer；Fn 粘滞时为 F1–F12。无效请重新配对。</string>
+    <string name="pair_hint">蓝牙名 inkHID；启动自动重连。Mac 请取消后重连，勿点忽略。</string>
+    <string name="section_bt">蓝牙</string>
+</resources>
