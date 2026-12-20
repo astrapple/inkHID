@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
 
     private static final long TAP_MS = 280;
     private static final long FN_LONG_MS = 300;
-    private static final long CAPS_LONG_MS = 450;
+    private static final long CAPS_DOUBLE_MS = 300;
     private static final float TAP_SLOP_PX = 24f;
 
     private ToggleButton leftShift;
@@ -66,7 +66,8 @@ public class MainActivity extends Activity {
     private boolean lastDarkTheme;
     /** Local caps-lock lamp; host LED reports are optional and may be absent. */
     private boolean capsLockOn;
-    private boolean capsLongFired;
+    private long lastCapsTapUp;
+    private boolean capsSecondTap;
     private View capsLamp;
     private View capsCell;
 
@@ -87,10 +88,10 @@ public class MainActivity extends Activity {
         }
     };
 
-    private final Runnable capsLongPress = new Runnable() {
+    private final Runnable capsSingleTap = new Runnable() {
         @Override
         public void run() {
-            capsLongFired = true;
+            sendInputSourceShortcut();
         }
     };
 
@@ -165,6 +166,14 @@ public class MainActivity extends Activity {
             hid.tryAutoReconnect();
         }
         updateFnPadOverlay();
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(capsSingleTap);
+        lastCapsTapUp = 0;
+        capsSecondTap = false;
+        super.onPause();
     }
 
     @Override
@@ -714,29 +723,46 @@ public class MainActivity extends Activity {
             public boolean onTouch(View v, MotionEvent event) {
                 int a = event.getActionMasked();
                 if (a == MotionEvent.ACTION_DOWN) {
-                    capsLongFired = false;
                     setOrdinaryKeyPressed(v, true);
-                    handler.removeCallbacks(capsLongPress);
-                    handler.postDelayed(capsLongPress, CAPS_LONG_MS);
+                    long now = SystemClock.uptimeMillis();
+                    if (lastCapsTapUp > 0 && now - lastCapsTapUp <= CAPS_DOUBLE_MS) {
+                        handler.removeCallbacks(capsSingleTap);
+                        capsSecondTap = true;
+                    } else {
+                        capsSecondTap = false;
+                    }
                     return true;
                 }
                 if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                    handler.removeCallbacks(capsLongPress);
                     setOrdinaryKeyPressed(v, false);
                     if (a == MotionEvent.ACTION_UP) {
-                        if (capsLongFired) {
-                            toggleCapsLock();
-                        } else {
-                            sendInputSourceShortcut();
-                        }
+                        handleCapsRelease();
+                    } else {
+                        capsSecondTap = false;
                     }
-                    capsLongFired = false;
                     return true;
                 }
                 return true;
             }
         });
         row.addView(cell);
+    }
+
+    /**
+     * Single Caps tap, after the double-tap window, switches input.
+     * A second tap within about 300ms toggles caps lock instead.
+     */
+    private void handleCapsRelease() {
+        if (capsSecondTap) {
+            capsSecondTap = false;
+            lastCapsTapUp = 0;
+            handler.removeCallbacks(capsSingleTap);
+            toggleCapsLock();
+            return;
+        }
+        lastCapsTapUp = SystemClock.uptimeMillis();
+        handler.removeCallbacks(capsSingleTap);
+        handler.postDelayed(capsSingleTap, CAPS_DOUBLE_MS);
     }
 
     /** Short Caps tap: Mac input-source switch, Control + Space. */
@@ -750,7 +776,7 @@ public class MainActivity extends Activity {
         hid.sendTimedChord(mods, HidKeycodes.KEY_SPACE, currentModifiers());
     }
 
-    /** Long Caps press: toggle Caps Lock and the lamp. */
+    /** Caps double-tap: toggle Caps Lock and the lamp. */
     private void toggleCapsLock() {
         KeyFeedback.tick(this);
         if (hid == null || !hid.isConnected()) {
@@ -866,7 +892,9 @@ public class MainActivity extends Activity {
         }
         tb.setAllCaps(false);
         tb.setGravity(align);
-        tb.setPadding(dp(4), 0, dp(4), 0);
+        // Shift glyphs sit 2pt farther in than the other edge-aligned keys.
+        int inset = iconRes != 0 ? 6 : 4;
+        tb.setPadding(dp(inset), 0, dp(inset), 0);
         tb.setMinWidth(0);
         tb.setMinimumWidth(0);
         tb.setMinHeight(0);
