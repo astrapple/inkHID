@@ -54,7 +54,7 @@ final class AppPrefs {
     }
 
     static int getBrightnessPct(Context context) {
-        return prefs(context).getInt(KEY_BRIGHTNESS, 60);
+        return prefs(context).getInt(KEY_BRIGHTNESS, 20);
     }
 
     static void setBrightnessPct(Context context, int pct) {
@@ -70,7 +70,7 @@ final class AppPrefs {
     }
 
     static int getFeedbackMode(Context context) {
-        return prefs(context).getInt(KEY_FEEDBACK_MODE, FB_VIBRATE);
+        return prefs(context).getInt(KEY_FEEDBACK_MODE, FB_BOTH);
     }
 
     static void setFeedbackMode(Context context, int mode) {
@@ -94,7 +94,7 @@ final class AppPrefs {
     }
 
     static int getHapticLevel(Context context) {
-        return prefs(context).getInt(KEY_HAPTIC, Haptics.MED);
+        return prefs(context).getInt(KEY_HAPTIC, Haptics.LOW);
     }
 
     static void setHapticLevel(Context context, int level) {
