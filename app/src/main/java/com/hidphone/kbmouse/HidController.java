@@ -516,6 +516,10 @@ final class HidController {
 
     private String connectionLabel() {
         if (connectionState == BluetoothProfile.STATE_CONNECTED) {
+            String name = safeName(hostDevice);
+            if (name != null && name.length() > 0 && !"?".equals(name)) {
+                return "已连接 " + name;
+            }
             return "已连接";
         }
         if (registered && discoverableRequested

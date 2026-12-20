@@ -17,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -105,8 +106,9 @@ public class MainActivity extends Activity {
         applyThemeChrome();
         applyPadVisibility();
 
-        Button settings = findViewById(R.id.btnSettings);
+        ImageButton settings = findViewById(R.id.btnSettings);
         applyKeyBorder(settings);
+        settings.setColorFilter(AppPrefs.fgColor(this));
         settings.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -178,9 +180,10 @@ public class MainActivity extends Activity {
             d.setStroke(dp(2), fg);
             touchPad.setBackground(d);
         }
-        Button settings = findViewById(R.id.btnSettings);
+        ImageButton settings = findViewById(R.id.btnSettings);
         if (settings != null) {
             applyKeyBorder(settings);
+            settings.setColorFilter(fg);
         }
         styleCircleMouseLabels();
         if (fnPadOverlay != null) {

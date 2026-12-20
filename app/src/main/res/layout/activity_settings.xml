@@ -23,6 +23,13 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="2dp"
+            android:background="@android:color/black" />
+
         <LinearLayout
             android:id="@+id/settingsTopBar"
             android:layout_width="match_parent"
@@ -44,11 +51,6 @@
                 android:paddingStart="4dp"
                 android:text="@string/keyboard_look_title" />
         </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@android:color/black" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -155,9 +157,6 @@
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
-                        <TextView
-                            android:id="@+id/statusBt"
-                            style="@style/HidRowStatus" />
                         <Button
                             android:id="@+id/btnStart"
                             style="@style/HidActionCol"
@@ -165,6 +164,9 @@
                         <TextView
                             style="@style/HidActionHint"
                             android:text="@string/hint_start" />
+                        <TextView
+                            android:id="@+id/statusBt"
+                            style="@style/HidRowStatus" />
                     </LinearLayout>
                     <LinearLayout
                         android:id="@+id/rowRefresh"
@@ -172,9 +174,6 @@
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
-                        <TextView
-                            android:id="@+id/statusHid"
-                            style="@style/HidRowStatus" />
                         <Button
                             android:id="@+id/btnRefresh"
                             style="@style/HidActionCol"
@@ -182,6 +181,9 @@
                         <TextView
                             style="@style/HidActionHint"
                             android:text="@string/hint_refresh" />
+                        <TextView
+                            android:id="@+id/statusHid"
+                            style="@style/HidRowStatus" />
                     </LinearLayout>
                     <LinearLayout
                         android:id="@+id/rowStop"
@@ -189,9 +191,6 @@
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
-                        <TextView
-                            android:id="@+id/statusConn"
-                            style="@style/HidRowStatus" />
                         <Button
                             android:id="@+id/btnStop"
                             style="@style/HidActionCol"
@@ -199,6 +198,9 @@
                         <TextView
                             style="@style/HidActionHint"
                             android:text="@string/hint_stop" />
+                        <TextView
+                            android:id="@+id/statusConn"
+                            style="@style/HidRowStatus" />
                     </LinearLayout>
                     <TextView
                         android:id="@+id/detailText"
@@ -214,13 +216,11 @@
                 <TextView style="@style/HidSection" android:text="@string/usage_title" />
                 <TextView
                     style="@style/HidNote"
-                    android:ellipsize="end"
-                    android:maxLines="2"
+                    android:maxLines="3"
                     android:text="@string/fn_pad_note" />
                 <TextView
                     style="@style/HidNote"
-                    android:ellipsize="end"
-                    android:maxLines="2"
+                    android:maxLines="4"
                     android:text="@string/fkey_map_note" />
 
                 <LinearLayout
@@ -236,7 +236,6 @@
                         android:maxLines="1" />
                     <TextView style="@style/HidNote" android:maxLines="1" android:text="@string/copyright_line" />
                     <TextView style="@style/HidNote" android:maxLines="1" android:text="@string/privacy_offline" />
-                    <TextView style="@style/HidNote" android:maxLines="1" android:text="@string/privacy_local" />
                 </LinearLayout>
 
                 <View
