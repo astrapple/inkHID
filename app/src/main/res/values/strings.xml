@@ -42,9 +42,10 @@
     <string name="scroll_med">中</string>
     <string name="scroll_high">高</string>
     <string name="fn_pad_title">触控 / Fn</string>
-    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏触控。双指滚动。四指上滑 Mission Control，下滑应用程序窗口。五指捏合启动台，张开显示桌面。</string>
+    <string name="fn_pad_note">侧栏触控；Fn 点按粘滞 F 键，长按全屏触控。双指滚动。</string>
     <string name="fkey_map_title">F 键（Mac）</string>
-    <string name="fkey_map_note">F5 连按两次 Control（听写快捷键需设为连按两次 Control）。F6 发送 Control+Command+Q 锁屏。Fn 粘滞时为 F1–F12。</string>
+    <string name="fkey_map_note">F5 连按两次 Control。F6 发送 Control+Command+Q。Fn 粘滞为 F1–F12。</string>
+    <string name="version_label">版本 %1$s</string>
     <string name="pair_hint">蓝牙名 inkHID；启动自动重连。Mac 请取消后重连，勿点忽略。</string>
     <string name="section_bt">蓝牙</string>
     <string name="hint_start">让 Mac 发现并连接 inkHID。</string>

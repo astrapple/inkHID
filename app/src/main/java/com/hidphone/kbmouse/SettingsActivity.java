@@ -74,6 +74,14 @@ public class SettingsActivity extends Activity implements HidController.Listener
         brightnessSeek = findViewById(R.id.brightnessSeek);
         soundVolSeek = findViewById(R.id.soundVolSeek);
         hid = HidSession.get(this);
+        TextView versionText = findViewById(R.id.versionText);
+        String versionName = "1.1.0";
+        try {
+            versionName = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+        }
+        versionText.setText(getString(R.string.version_label, versionName));
 
         findViewById(R.id.btnStart).setOnClickListener(new View.OnClickListener() {
             @Override

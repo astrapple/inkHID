@@ -8,8 +8,8 @@ android {
         applicationId 'com.hidphone.kbmouse'
         minSdkVersion 28
         targetSdkVersion 30
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1.0'
         resConfigs 'zh'
     }
 
