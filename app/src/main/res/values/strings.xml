@@ -39,7 +39,7 @@
     <string name="scroll_med">中</string>
     <string name="scroll_high">高</string>
     <string name="fn_pad_title">触控 / Fn</string>
-    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏灰蒙触控（松开关闭）。</string>
+    <string name="fn_pad_note">触控=侧栏；Fn 点按=粘滞 F1–F12；长按=全屏触控。双指滚动/捏合缩放，三指拖移。</string>
     <string name="fkey_map_title">F 键（Mac）</string>
     <string name="fkey_map_note">默认多媒体 Consumer；Fn 粘滞时为 F1–F12。无效请重新配对。</string>
     <string name="pair_hint">蓝牙名 inkHID；启动自动重连。Mac 请取消后重连，勿点忽略。</string>

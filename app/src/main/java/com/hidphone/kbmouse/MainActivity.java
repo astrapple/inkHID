@@ -14,7 +14,9 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
@@ -43,8 +45,9 @@ public class MainActivity extends Activity {
     private LinearLayout bottomRow;
     private View homeRoot;
     private View fKeyRow;
-    private final java.util.ArrayList<Button> fKeyButtons = new java.util.ArrayList<>();
-    private final java.util.ArrayList<String> fKeyMediaLabels = new java.util.ArrayList<>();
+    private final java.util.ArrayList<View> fKeyCells = new java.util.ArrayList<>();
+    private final java.util.ArrayList<View> fKeyIcons = new java.util.ArrayList<>();
+    private final java.util.ArrayList<TextView> fKeyNameLabels = new java.util.ArrayList<>();
     private final java.util.ArrayList<String> fKeyPlainLabels = new java.util.ArrayList<>();
 
     private View trackpadColumn;
@@ -244,23 +247,24 @@ public class MainActivity extends Activity {
         fRow.removeAllViews();
         body.removeAllViews();
         bottom.removeAllViews();
-        fKeyButtons.clear();
-        fKeyMediaLabels.clear();
+        fKeyCells.clear();
+        fKeyIcons.clear();
+        fKeyNameLabels.clear();
         fKeyPlainLabels.clear();
 
         addKey(fRow, "esc", 1.05f, HidKeycodes.KEY_ESC);
-        addFKey(fRow, "F1\n☀−", "F1", HidKeycodes.KEY_F1, HidDescriptors.CONSUMER_BRIGHTNESS_DOWN);
-        addFKey(fRow, "F2\n☀+", "F2", HidKeycodes.KEY_F2, HidDescriptors.CONSUMER_BRIGHTNESS_UP);
-        addFKey(fRow, "F3\n▦", "F3", HidKeycodes.KEY_F3, HidDescriptors.CONSUMER_MISSION_CONTROL);
-        addFKey(fRow, "F4\n🔍", "F4", HidKeycodes.KEY_F4, HidDescriptors.CONSUMER_SPOTLIGHT);
-        addFKey(fRow, "F5\n🎤", "F5", HidKeycodes.KEY_F5, HidDescriptors.CONSUMER_DICTATION);
-        addFKey(fRow, "F6\n🔒", "F6", HidKeycodes.KEY_F6, HidDescriptors.CONSUMER_FOCUS_DND);
-        addFKey(fRow, "F7\n⏮", "F7", HidKeycodes.KEY_F7, HidDescriptors.CONSUMER_SCAN_PREV);
-        addFKey(fRow, "F8\n⏯", "F8", HidKeycodes.KEY_F8, HidDescriptors.CONSUMER_PLAY_PAUSE);
-        addFKey(fRow, "F9\n⏭", "F9", HidKeycodes.KEY_F9, HidDescriptors.CONSUMER_SCAN_NEXT);
-        addFKey(fRow, "F10\n🔇", "F10", HidKeycodes.KEY_F10, HidDescriptors.CONSUMER_MUTE);
-        addFKey(fRow, "F11\n🔉", "F11", HidKeycodes.KEY_F11, HidDescriptors.CONSUMER_VOL_DOWN);
-        addFKey(fRow, "F12\n🔊", "F12", HidKeycodes.KEY_F12, HidDescriptors.CONSUMER_VOL_UP);
+        addFKey(fRow, "☀−", 0, "F1", HidKeycodes.KEY_F1, HidDescriptors.CONSUMER_BRIGHTNESS_DOWN);
+        addFKey(fRow, "☀+", 0, "F2", HidKeycodes.KEY_F2, HidDescriptors.CONSUMER_BRIGHTNESS_UP);
+        addFKey(fRow, "▦", 0, "F3", HidKeycodes.KEY_F3, HidDescriptors.CONSUMER_MISSION_CONTROL);
+        addFKey(fRow, null, R.drawable.ic_fkey_search, "F4", HidKeycodes.KEY_F4, HidDescriptors.CONSUMER_SPOTLIGHT);
+        addFKey(fRow, null, R.drawable.ic_fkey_mic, "F5", HidKeycodes.KEY_F5, HidDescriptors.CONSUMER_DICTATION);
+        addFKey(fRow, null, R.drawable.ic_fkey_lock, "F6", HidKeycodes.KEY_F6, HidDescriptors.CONSUMER_FOCUS_DND);
+        addFKey(fRow, "⏮", 0, "F7", HidKeycodes.KEY_F7, HidDescriptors.CONSUMER_SCAN_PREV);
+        addFKey(fRow, "⏯", 0, "F8", HidKeycodes.KEY_F8, HidDescriptors.CONSUMER_PLAY_PAUSE);
+        addFKey(fRow, "⏭", 0, "F9", HidKeycodes.KEY_F9, HidDescriptors.CONSUMER_SCAN_NEXT);
+        addFKey(fRow, null, R.drawable.ic_fkey_mute, "F10", HidKeycodes.KEY_F10, HidDescriptors.CONSUMER_MUTE);
+        addFKey(fRow, null, R.drawable.ic_fkey_voldown, "F11", HidKeycodes.KEY_F11, HidDescriptors.CONSUMER_VOL_DOWN);
+        addFKey(fRow, null, R.drawable.ic_fkey_volup, "F12", HidKeycodes.KEY_F12, HidDescriptors.CONSUMER_VOL_UP);
         padToggleBtn = addActionKey(fRow, padExpanded ? "收起" : "触控", 0.75f);
 
         LinearLayout num = newRow();
@@ -345,13 +349,57 @@ public class MainActivity extends Activity {
         highlightFn(fnSticky);
     }
 
-    private void addFKey(LinearLayout row, String mediaLabel, String plainLabel,
+    /** Apple-style F key: icon above, F1–F12 below. Sticky Fn hides the icon. */
+    private void addFKey(LinearLayout row, String glyph, int iconRes, String plainLabel,
                          final byte fKeycode, final int consumerUsage) {
-        Button b = makeKeyButton(mediaLabel, 1f);
-        fKeyButtons.add(b);
-        fKeyMediaLabels.add(mediaLabel);
+        final LinearLayout cell = new LinearLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        lp.setMargins(dp(1), dp(1), dp(1), dp(1));
+        cell.setLayoutParams(lp);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setClickable(true);
+        cell.setFocusable(true);
+
+        int fg = AppPrefs.fgColor(this);
+        View icon;
+        if (iconRes != 0) {
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(iconRes);
+            iv.setColorFilter(fg);
+            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(18), dp(18));
+            iv.setLayoutParams(ilp);
+            icon = iv;
+        } else {
+            TextView tv = new TextView(this);
+            tv.setText(glyph);
+            tv.setGravity(Gravity.CENTER);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            tv.setTextColor(fg);
+            tv.setIncludeFontPadding(false);
+            icon = tv;
+        }
+
+        TextView name = new TextView(this);
+        name.setText(plainLabel);
+        name.setGravity(Gravity.CENTER);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(fg);
+        name.setIncludeFontPadding(false);
+
+        cell.addView(icon);
+        cell.addView(name);
+        applyKeyBorder(cell);
+        wirePressHighlight(cell);
+        fKeyCells.add(cell);
+        fKeyIcons.add(icon);
+        fKeyNameLabels.add(name);
         fKeyPlainLabels.add(plainLabel);
-        b.setOnClickListener(new View.OnClickListener() {
+        cell.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 KeyFeedback.tick(MainActivity.this);
@@ -368,12 +416,41 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        row.addView(b);
+        row.addView(cell);
     }
 
     private void refreshFKeyLabels() {
-        for (int i = 0; i < fKeyButtons.size(); i++) {
-            fKeyButtons.get(i).setText(fnSticky ? fKeyPlainLabels.get(i) : fKeyMediaLabels.get(i));
+        int fg = AppPrefs.fgColor(this);
+        for (int i = 0; i < fKeyCells.size(); i++) {
+            View icon = fKeyIcons.get(i);
+            TextView name = fKeyNameLabels.get(i);
+            if (fnSticky) {
+                icon.setVisibility(View.GONE);
+                name.setText(fKeyPlainLabels.get(i));
+                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            } else {
+                icon.setVisibility(View.VISIBLE);
+                name.setText(fKeyPlainLabels.get(i));
+                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            }
+            tintFKeyCell(fKeyCells.get(i), icon, name, fg, false);
+        }
+    }
+
+    private void tintFKeyCell(View cell, View icon, TextView name, int color, boolean pressed) {
+        int fg = AppPrefs.fgColor(this);
+        int bg = AppPrefs.bgColor(this);
+        int fill = pressed ? fg : bg;
+        int ink = pressed ? bg : fg;
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setStroke(dp(2), fg);
+        cell.setBackground(d);
+        name.setTextColor(ink);
+        if (icon instanceof TextView) {
+            ((TextView) icon).setTextColor(ink);
+        } else if (icon instanceof ImageView) {
+            ((ImageView) icon).setColorFilter(ink);
         }
     }
 
@@ -393,6 +470,7 @@ public class MainActivity extends Activity {
                 tapKey(keycode);
             }
         });
+        wirePressHighlight(b);
         row.addView(b);
         return b;
     }
@@ -438,6 +516,46 @@ public class MainActivity extends Activity {
         b.setTextColor(fg);
         applyKeyBorder(b);
         return b;
+    }
+
+    /** Invert ordinary keys while pressed; no animation (e-ink). */
+    private void wirePressHighlight(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                int a = event.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    setOrdinaryKeyPressed(view, true);
+                } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    setOrdinaryKeyPressed(view, false);
+                }
+                return false;
+            }
+        });
+    }
+
+    private void setOrdinaryKeyPressed(View v, boolean pressed) {
+        int fg = AppPrefs.fgColor(this);
+        int bg = AppPrefs.bgColor(this);
+        GradientDrawable d = new GradientDrawable();
+        d.setStroke(dp(2), fg);
+        d.setColor(pressed ? fg : bg);
+        v.setBackground(d);
+        int ink = pressed ? bg : fg;
+        if (v instanceof TextView) {
+            ((TextView) v).setTextColor(ink);
+        }
+        if (v instanceof LinearLayout) {
+            LinearLayout g = (LinearLayout) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View child = g.getChildAt(i);
+                if (child instanceof TextView) {
+                    ((TextView) child).setTextColor(ink);
+                } else if (child instanceof ImageView) {
+                    ((ImageView) child).setColorFilter(ink);
+                }
+            }
+        }
     }
 
     private ToggleButton addModToggle(LinearLayout row, String label, float weight) {
@@ -698,12 +816,32 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    /** One-finger move, two-finger scroll (+inertia), tap/double-tap, drag with buttons. */
+    /**
+     * One-finger move, two-finger scroll (+inertia) or pinch zoom, three-finger drag,
+     * tap/double-tap, drag with on-screen L/R buttons.
+     * Pinch maps to Cmd + wheel; three-finger maps to left-button drag.
+     */
     private final class PadGesture {
+        static final int MODE_NONE = 0;
+        static final int MODE_MOVE = 1;
+        static final int MODE_TWO_WAIT = 2;
+        static final int MODE_SCROLL = 3;
+        static final int MODE_PINCH = 4;
+        static final int MODE_THREE = 5;
+
+        static final float PINCH_SLOP_PX = 20f;
+        static final float SCROLL_SLOP_PX = 10f;
+        static final float PINCH_STEP_PX = 16f;
+
+        int mode = MODE_NONE;
         float lastX = -1f;
         float lastY = -1f;
         float scrollLastY = -1f;
-        boolean scrollMode;
+        float pinchStartSpan = -1f;
+        float pinchLastSpan = -1f;
+        float twoStartAvgY = -1f;
+        boolean cmdHeldForPinch;
+        boolean threeDragging;
         long downTime;
         float downX;
         float downY;
@@ -738,8 +876,10 @@ public class MainActivity extends Activity {
         void reset() {
             handler.removeCallbacks(inertiaRunnable);
             inertiaLeft = 0;
-            scrollMode = false;
-            lastX = lastY = scrollLastY = -1f;
+            endPinch();
+            endThreeDrag();
+            mode = MODE_NONE;
+            lastX = lastY = scrollLastY = pinchStartSpan = pinchLastSpan = twoStartAvgY = -1f;
         }
 
         boolean onTouch(MotionEvent event) {
@@ -751,41 +891,43 @@ public class MainActivity extends Activity {
             }
             float scale = AppPrefs.scrollScale(MainActivity.this);
             int action = event.getActionMasked();
+            int pointers = event.getPointerCount();
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     handler.removeCallbacks(inertiaRunnable);
                     inertiaLeft = 0;
+                    endPinch();
+                    endThreeDrag();
                     downTime = SystemClock.uptimeMillis();
                     downX = event.getX();
                     downY = event.getY();
                     lastX = downX;
                     lastY = downY;
                     movedEnough = false;
-                    scrollMode = false;
+                    mode = MODE_MOVE;
                     scrollLastY = -1f;
+                    pinchStartSpan = pinchLastSpan = twoStartAvgY = -1f;
                     return true;
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    if (event.getPointerCount() >= 2) {
-                        scrollMode = true;
-                        scrollLastY = averageY(event);
-                        movedEnough = true;
-                        handler.removeCallbacks(inertiaRunnable);
-                        inertiaLeft = 0;
+                    movedEnough = true;
+                    handler.removeCallbacks(inertiaRunnable);
+                    inertiaLeft = 0;
+                    if (pointers >= 3) {
+                        beginThreeDrag(event);
+                    } else if (pointers == 2) {
+                        endThreeDrag();
+                        beginTwoFinger(event);
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    if (scrollMode || event.getPointerCount() >= 2) {
-                        scrollMode = true;
-                        float ay = averageY(event);
-                        if (scrollLastY >= 0f) {
-                            float dy = scrollLastY - ay;
-                            int wheel = clampByte(Math.round(dy * scale));
-                            if (wheel != 0) {
-                                hid.sendMouse(mouseButtons, (byte) 0, (byte) 0, (byte) wheel);
-                                inertiaWheel = wheel;
-                            }
+                    if (mode == MODE_THREE || pointers >= 3) {
+                        if (mode != MODE_THREE) {
+                            beginThreeDrag(event);
                         }
-                        scrollLastY = ay;
+                        moveThreeDrag(event);
+                    } else if (pointers >= 2 || mode == MODE_TWO_WAIT
+                            || mode == MODE_SCROLL || mode == MODE_PINCH) {
+                        handleTwoFingerMove(event, scale);
                     } else {
                         float x = event.getX();
                         float y = event.getY();
@@ -801,33 +943,47 @@ public class MainActivity extends Activity {
                         }
                     }
                     return true;
-                case MotionEvent.ACTION_POINTER_UP:
-                    if (event.getPointerCount() <= 2) {
-                        if (scrollMode && Math.abs(inertiaWheel) >= 1f) {
+                case MotionEvent.ACTION_POINTER_UP: {
+                    int remaining = pointers - 1;
+                    if (mode == MODE_THREE && remaining < 3) {
+                        endThreeDrag();
+                    }
+                    if (remaining >= 3) {
+                        beginThreeDrag(event, event.getActionIndex());
+                    } else if (remaining == 2) {
+                        endPinch();
+                        beginTwoFinger(event, event.getActionIndex());
+                    } else if (remaining <= 1) {
+                        if (mode == MODE_SCROLL && Math.abs(inertiaWheel) >= 1f) {
                             inertiaLeft = 5;
                             handler.postDelayed(inertiaRunnable, 40);
                         }
-                        scrollMode = false;
+                        endPinch();
+                        mode = MODE_MOVE;
                         scrollLastY = -1f;
                         int idx = event.getActionIndex() == 0 ? 1 : 0;
-                        if (idx < event.getPointerCount()) {
+                        if (idx < pointers) {
                             lastX = event.getX(idx);
                             lastY = event.getY(idx);
                         }
                     }
                     return true;
+                }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    boolean wasScroll = scrollMode;
-                    if (wasScroll && Math.abs(inertiaWheel) >= 1f && inertiaLeft == 0) {
+                    boolean wasMulti = mode == MODE_SCROLL || mode == MODE_PINCH
+                            || mode == MODE_TWO_WAIT || mode == MODE_THREE;
+                    if (mode == MODE_SCROLL && Math.abs(inertiaWheel) >= 1f && inertiaLeft == 0) {
                         inertiaLeft = 5;
                         handler.postDelayed(inertiaRunnable, 40);
                     }
-                    scrollMode = false;
+                    endPinch();
+                    endThreeDrag();
+                    mode = MODE_NONE;
                     scrollLastY = -1f;
                     lastX = -1f;
                     lastY = -1f;
-                    if (action == MotionEvent.ACTION_UP && !wasScroll && !movedEnough
+                    if (action == MotionEvent.ACTION_UP && !wasMulti && !movedEnough
                             && SystemClock.uptimeMillis() - downTime < TAP_MS) {
                         long now = SystemClock.uptimeMillis();
                         boolean isDouble = (now - lastTapTime) <= TAP_MS
@@ -849,13 +1005,170 @@ public class MainActivity extends Activity {
             }
         }
 
-        private float averageY(MotionEvent event) {
-            float sum = 0f;
-            int n = event.getPointerCount();
-            for (int i = 0; i < n; i++) {
-                sum += event.getY(i);
+        private void beginTwoFinger(MotionEvent event) {
+            beginTwoFinger(event, -1);
+        }
+
+        private void beginTwoFinger(MotionEvent event, int ignoreIndex) {
+            endThreeDrag();
+            mode = MODE_TWO_WAIT;
+            pinchStartSpan = pointerSpan(event, ignoreIndex);
+            pinchLastSpan = pinchStartSpan;
+            twoStartAvgY = averageY(event, ignoreIndex);
+            scrollLastY = twoStartAvgY;
+        }
+
+        private void handleTwoFingerMove(MotionEvent event, float scale) {
+            if (event.getPointerCount() < 2) {
+                return;
             }
-            return sum / Math.max(1, n);
+            float span = pointerSpan(event, -1);
+            float ay = averageY(event, -1);
+            if (mode == MODE_TWO_WAIT) {
+                float spanDelta = Math.abs(span - pinchStartSpan);
+                float yDelta = Math.abs(ay - twoStartAvgY);
+                if (spanDelta >= PINCH_SLOP_PX && spanDelta > yDelta * 1.15f) {
+                    mode = MODE_PINCH;
+                    pinchLastSpan = span;
+                } else if (yDelta >= SCROLL_SLOP_PX) {
+                    mode = MODE_SCROLL;
+                    scrollLastY = ay;
+                } else {
+                    return;
+                }
+            }
+            if (mode == MODE_PINCH) {
+                float ds = span - pinchLastSpan;
+                while (ds >= PINCH_STEP_PX) {
+                    sendPinchWheel((byte) 1);
+                    pinchLastSpan += PINCH_STEP_PX;
+                    ds = span - pinchLastSpan;
+                }
+                while (ds <= -PINCH_STEP_PX) {
+                    sendPinchWheel((byte) -1);
+                    pinchLastSpan -= PINCH_STEP_PX;
+                    ds = span - pinchLastSpan;
+                }
+                return;
+            }
+            if (mode != MODE_SCROLL) {
+                mode = MODE_SCROLL;
+            }
+            if (scrollLastY >= 0f) {
+                float dy = scrollLastY - ay;
+                int wheel = clampByte(Math.round(dy * scale));
+                if (wheel != 0) {
+                    hid.sendMouse(mouseButtons, (byte) 0, (byte) 0, (byte) wheel);
+                    inertiaWheel = wheel;
+                }
+            }
+            scrollLastY = ay;
+        }
+
+        private void sendPinchWheel(byte wheel) {
+            holdCmdForPinch();
+            hid.sendMouse(mouseButtons, (byte) 0, (byte) 0, wheel);
+        }
+
+        private void holdCmdForPinch() {
+            if (cmdHeldForPinch || hid == null) {
+                return;
+            }
+            hid.sendKeyboard((byte) (currentModifiers() | HidKeycodes.MOD_LEFT_GUI), new byte[6]);
+            cmdHeldForPinch = true;
+        }
+
+        private void endPinch() {
+            if (!cmdHeldForPinch || hid == null) {
+                cmdHeldForPinch = false;
+                return;
+            }
+            hid.sendKeyboard(currentModifiers(), new byte[6]);
+            cmdHeldForPinch = false;
+        }
+
+        private void beginThreeDrag(MotionEvent event) {
+            beginThreeDrag(event, -1);
+        }
+
+        private void beginThreeDrag(MotionEvent event, int ignoreIndex) {
+            endPinch();
+            mode = MODE_THREE;
+            lastX = averageX(event, ignoreIndex);
+            lastY = averageY(event, ignoreIndex);
+            if (!threeDragging && hid != null) {
+                hid.sendMouse((byte) (mouseButtons | 0x01), (byte) 0, (byte) 0, (byte) 0);
+                threeDragging = true;
+            }
+        }
+
+        private void moveThreeDrag(MotionEvent event) {
+            float x = averageX(event, -1);
+            float y = averageY(event, -1);
+            int dx = clampByte(Math.round(x - lastX));
+            int dy = clampByte(Math.round(y - lastY));
+            lastX = x;
+            lastY = y;
+            if (dx != 0 || dy != 0) {
+                hid.sendMouse((byte) (mouseButtons | 0x01), (byte) dx, (byte) dy, (byte) 0);
+            }
+        }
+
+        private void endThreeDrag() {
+            if (!threeDragging || hid == null) {
+                threeDragging = false;
+                return;
+            }
+            hid.sendMouse(mouseButtons, (byte) 0, (byte) 0, (byte) 0);
+            threeDragging = false;
+        }
+
+        private float pointerSpan(MotionEvent event, int ignoreIndex) {
+            int i0 = -1;
+            int i1 = -1;
+            for (int i = 0; i < event.getPointerCount(); i++) {
+                if (i == ignoreIndex) {
+                    continue;
+                }
+                if (i0 < 0) {
+                    i0 = i;
+                } else {
+                    i1 = i;
+                    break;
+                }
+            }
+            if (i0 < 0 || i1 < 0) {
+                return 0f;
+            }
+            float dx = event.getX(i0) - event.getX(i1);
+            float dy = event.getY(i0) - event.getY(i1);
+            return (float) Math.hypot(dx, dy);
+        }
+
+        private float averageY(MotionEvent event, int ignoreIndex) {
+            float sum = 0f;
+            int n = 0;
+            for (int i = 0; i < event.getPointerCount(); i++) {
+                if (i == ignoreIndex) {
+                    continue;
+                }
+                sum += event.getY(i);
+                n++;
+            }
+            return n == 0 ? 0f : sum / n;
+        }
+
+        private float averageX(MotionEvent event, int ignoreIndex) {
+            float sum = 0f;
+            int n = 0;
+            for (int i = 0; i < event.getPointerCount(); i++) {
+                if (i == ignoreIndex) {
+                    continue;
+                }
+                sum += event.getX(i);
+                n++;
+            }
+            return n == 0 ? 0f : sum / n;
         }
     }
 }
